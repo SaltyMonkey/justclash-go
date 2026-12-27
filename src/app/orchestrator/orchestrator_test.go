@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -634,9 +635,17 @@ func TestControllerIPWatcherDebounceAndChange(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
+	var mu sync.Mutex
 	var current string
 	var resolveErr error
+	setState := func(ip string, err error) {
+		mu.Lock()
+		current = ip
+		resolveErr = err
+		mu.Unlock()
+	}
 	changes := make(chan string, 2)
+	resolved := make(chan struct{}, 4)
 
 	w := newControllerIPWatcher("br-lan", "192.168.1.1", func(iface, oldIP, newIP string) {
 		changes <- iface + ":" + oldIP + "->" + newIP
@@ -645,7 +654,14 @@ func TestControllerIPWatcherDebounceAndChange(t *testing.T) {
 	w.linkIndex = 7
 	w.lookupIndexFn = func(_ string) int { return 7 }
 	w.resolveFn = func(_ string) (string, error) {
-		return current, resolveErr
+		mu.Lock()
+		ip, err := current, resolveErr
+		mu.Unlock()
+		select {
+		case resolved <- struct{}{}:
+		default:
+		}
+		return ip, err
 	}
 	defer w.Close()
 
@@ -657,8 +673,13 @@ func TestControllerIPWatcherDebounceAndChange(t *testing.T) {
 	}
 
 	// Temporary lookup failure must not trigger reload.
-	resolveErr = context.DeadlineExceeded
+	setState("", context.DeadlineExceeded)
 	w.scheduleCheck(ctx)
+	select {
+	case <-resolved:
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("timed out waiting for error lookup")
+	}
 	select {
 	case got := <-changes:
 		t.Fatalf("unexpected change on error: %s", got)
@@ -666,9 +687,13 @@ func TestControllerIPWatcherDebounceAndChange(t *testing.T) {
 	}
 
 	// Same IP must not trigger reload.
-	resolveErr = nil
-	current = "192.168.1.1"
+	setState("192.168.1.1", nil)
 	w.scheduleCheck(ctx)
+	select {
+	case <-resolved:
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("timed out waiting for same-IP lookup")
+	}
 	select {
 	case got := <-changes:
 		t.Fatalf("unexpected change on same IP: %s", got)
@@ -676,7 +701,7 @@ func TestControllerIPWatcherDebounceAndChange(t *testing.T) {
 	}
 
 	// Burst of events must coalesce into a single callback with the new IP.
-	current = "192.168.2.1"
+	setState("192.168.2.1", nil)
 	w.scheduleCheck(ctx)
 	w.scheduleCheck(ctx)
 	w.scheduleCheck(ctx)
