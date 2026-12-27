@@ -159,7 +159,7 @@ func TestInspectOrchestrator(t *testing.T) {
 			t.Errorf("output missing %q:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "102") {
+	if strings.Contains(strings.ReplaceAll(out, dir, ""), "102") {
 		t.Errorf("non-orchestrator justclash process leaked into output:\n%s", out)
 	}
 }
