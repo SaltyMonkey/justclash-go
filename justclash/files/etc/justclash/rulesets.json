@@ -1,0 +1,996 @@
+[
+  {
+    "name": "Antifilter community",
+    "id": "antifilter-community",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/antifilter-community.mrs"
+  },
+  {
+    "name": "Category AI",
+    "id": "category-ai",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-ai.mrs"
+  },
+  {
+    "name": "Category Anime",
+    "id": "category-anime",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-anime.mrs"
+  },
+  {
+    "name": "Category anticensorship",
+    "id": "category-anticensorship",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-anticensorship.mrs"
+  },
+  {
+    "name": "Category bank RU",
+    "id": "category-bank-ru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-bank-ru.mrs"
+  },
+  {
+    "name": "Category CDN",
+    "id": "category-cdn",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-cdn.mrs"
+  },
+  {
+    "name": "Category container",
+    "id": "category-container",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-container.mrs"
+  },
+  {
+    "name": "Category dev",
+    "id": "category-dev",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-dev.mrs"
+  },
+  {
+    "name": "Category eCommerce RU",
+    "id": "category-ecommerce-ru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-ecommerce-ru.mrs"
+  },
+  {
+    "name": "Category game platforms download",
+    "id": "category-game-platforms-download",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-game-platforms-download.mrs"
+  },
+  {
+    "name": "Category games",
+    "id": "category-games",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-games.mrs"
+  },
+  {
+    "name": "Category gov RU",
+    "id": "category-gov-ru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-gov-ru.mrs"
+  },
+  {
+    "name": "Category IP geo detect",
+    "id": "category-ip-geo-detect",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-ip-geo-detect.mrs"
+  },
+  {
+    "name": "Category password management",
+    "id": "category-password-management",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-password-management.mrs"
+  },
+  {
+    "name": "Category remote control",
+    "id": "category-remote-control",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-remote-control.mrs"
+  },
+  {
+    "name": "Category retail RU",
+    "id": "category-retail-ru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-retail-ru.mrs"
+  },
+  {
+    "name": "Category RU",
+    "id": "category-ru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-ru.mrs"
+  },
+  {
+    "name": "Category speedtest",
+    "id": "category-speedtest",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-speedtest.mrs"
+  },
+  {
+    "name": "Category TLDR RU",
+    "id": "category-tldr-ru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/category-tldr-ru.mrs"
+  },
+  {
+    "name": "ITDog geoblock",
+    "id": "itdog-geoblock",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/itdog-geoblock.mrs"
+  },
+  {
+    "name": "ITDog Russia inside",
+    "id": "itdog-russia-inside",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/itdog-russia-inside.mrs"
+  },
+  {
+    "name": "Just domains",
+    "id": "just-domains",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/just-domains.mrs"
+  },
+  {
+    "name": "No Russia hosts",
+    "id": "no-russia-hosts",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/block/no-russia-hosts.mrs"
+  },
+  {
+    "name": "Activision",
+    "id": "activision",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/activision.mrs"
+  },
+  {
+    "name": "Akamai",
+    "id": "akamai",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/akamai.mrs"
+  },
+  {
+    "name": "Alibaba",
+    "id": "alibaba",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/alibaba.mrs"
+  },
+  {
+    "name": "Amazon",
+    "id": "amazon",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/amazon.mrs"
+  },
+  {
+    "name": "AMD",
+    "id": "amd",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/amd.mrs"
+  },
+  {
+    "name": "Anthropic",
+    "id": "anthropic",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/anthropic.mrs"
+  },
+  {
+    "name": "AnyDesk",
+    "id": "anydesk",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/anydesk.mrs"
+  },
+  {
+    "name": "Apple",
+    "id": "apple",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/apple.mrs"
+  },
+  {
+    "name": "Archive",
+    "id": "archive",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/archive.mrs"
+  },
+  {
+    "name": "ArtStation",
+    "id": "artstation",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/artstation.mrs"
+  },
+  {
+    "name": "Atlassian",
+    "id": "atlassian",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/atlassian.mrs"
+  },
+  {
+    "name": "Azure",
+    "id": "azure",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/azure.mrs"
+  },
+  {
+    "name": "Bilibili",
+    "id": "bilibili",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/bilibili.mrs"
+  },
+  {
+    "name": "Blizzard",
+    "id": "blizzard",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/blizzard.mrs"
+  },
+  {
+    "name": "Broadcom",
+    "id": "broadcom",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/broadcom.mrs"
+  },
+  {
+    "name": "Bunny",
+    "id": "bunny",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/bunny.mrs"
+  },
+  {
+    "name": "Canon",
+    "id": "canon",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/canon.mrs"
+  },
+  {
+    "name": "CDN77",
+    "id": "cdn77",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/cdn77.mrs"
+  },
+  {
+    "name": "Cisco",
+    "id": "cisco",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/cisco.mrs"
+  },
+  {
+    "name": "Cloudflare",
+    "id": "cloudflare",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/cloudflare.mrs"
+  },
+  {
+    "name": "Connectivity check",
+    "id": "connectivity-check",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/connectivity-check.mrs"
+  },
+  {
+    "name": "Copilot",
+    "id": "copilot",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/copilot.mrs"
+  },
+  {
+    "name": "Corel",
+    "id": "corel",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/corel.mrs"
+  },
+  {
+    "name": "Daramalive",
+    "id": "daramalive",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/daramalive.mrs"
+  },
+  {
+    "name": "DeviantArt",
+    "id": "deviantart",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/deviantart.mrs"
+  },
+  {
+    "name": "DigitalOcean",
+    "id": "digitalocean",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/digitalocean.mrs"
+  },
+  {
+    "name": "Discord",
+    "id": "discord",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/discord.mrs"
+  },
+  {
+    "name": "DNS test",
+    "id": "dns-test",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/dns-test.mrs"
+  },
+  {
+    "name": "Docker",
+    "id": "docker",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/docker.mrs"
+  },
+  {
+    "name": "Doramy",
+    "id": "doramy",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/doramy.mrs"
+  },
+  {
+    "name": "Dr.Web",
+    "id": "drweb",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/drweb.mrs"
+  },
+  {
+    "name": "EA",
+    "id": "ea",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/ea.mrs"
+  },
+  {
+    "name": "F-Droid",
+    "id": "f-droid",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/f-droid.mrs"
+  },
+  {
+    "name": "Fastly",
+    "id": "fastly",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/fastly.mrs"
+  },
+  {
+    "name": "Flibusta",
+    "id": "flibusta",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/flibusta.mrs"
+  },
+  {
+    "name": "Gcore",
+    "id": "gcore",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/gcore.mrs"
+  },
+  {
+    "name": "Gemini",
+    "id": "gemini",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/gemini.mrs"
+  },
+  {
+    "name": "GitHub",
+    "id": "github",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/github.mrs"
+  },
+  {
+    "name": "Google Play",
+    "id": "google-play",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/google-play.mrs"
+  },
+  {
+    "name": "Google",
+    "id": "google",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/google.mrs"
+  },
+  {
+    "name": "Habr",
+    "id": "habr",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/habr.mrs"
+  },
+  {
+    "name": "Hdrezka",
+    "id": "hdrezka",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/hdrezka.mrs"
+  },
+  {
+    "name": "Hetzner",
+    "id": "hetzner",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/hetzner.mrs"
+  },
+  {
+    "name": "Hewlett-Packard",
+    "id": "hewlett-packard",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/hewlett-packard.mrs"
+  },
+  {
+    "name": "IBM",
+    "id": "ibm",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/ibm.mrs"
+  },
+  {
+    "name": "Instagram",
+    "id": "instagram",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/instagram.mrs"
+  },
+  {
+    "name": "Intel",
+    "id": "intel",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/intel.mrs"
+  },
+  {
+    "name": "jsDelivr",
+    "id": "jsdelivr",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/jsdelivr.mrs"
+  },
+  {
+    "name": "Kaspersky",
+    "id": "kaspersky",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/kaspersky.mrs"
+  },
+  {
+    "name": "Kinopub",
+    "id": "kinopub",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/kinopub.mrs"
+  },
+  {
+    "name": "Kinozal",
+    "id": "kinozal",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/kinozal.mrs"
+  },
+  {
+    "name": "Kubernetes",
+    "id": "kubernetes",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/kubernetes.mrs"
+  },
+  {
+    "name": "Lenovo",
+    "id": "lenovo",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/lenovo.mrs"
+  },
+  {
+    "name": "LinkedIn",
+    "id": "linkedin",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/linkedin.mrs"
+  },
+  {
+    "name": "LostFilm",
+    "id": "lostfilm",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/lostfilm.mrs"
+  },
+  {
+    "name": "Mail.ru",
+    "id": "mailru",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/mailru.mrs"
+  },
+  {
+    "name": "Mega",
+    "id": "mega",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/mega.mrs"
+  },
+  {
+    "name": "Meta",
+    "id": "meta",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/meta.mrs"
+  },
+  {
+    "name": "Microsoft",
+    "id": "microsoft",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/microsoft.mrs"
+  },
+  {
+    "name": "MongoDB",
+    "id": "mongodb",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/mongodb.mrs"
+  },
+  {
+    "name": "Netflix",
+    "id": "netflix",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/netflix.mrs"
+  },
+  {
+    "name": "Netlify",
+    "id": "netlify",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/netlify.mrs"
+  },
+  {
+    "name": "Nintendo",
+    "id": "nintendo",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/nintendo.mrs"
+  },
+  {
+    "name": "Nix",
+    "id": "nix",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/nix.mrs"
+  },
+  {
+    "name": "NNM-Club",
+    "id": "nnmclub",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/nnmclub.mrs"
+  },
+  {
+    "name": "npmjs",
+    "id": "npmjs",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/npmjs.mrs"
+  },
+  {
+    "name": "Nvidia",
+    "id": "nvidia",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/nvidia.mrs"
+  },
+  {
+    "name": "OpenAI",
+    "id": "openai",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/openai.mrs"
+  },
+  {
+    "name": "OpenStreetMap",
+    "id": "openstreetmap",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/openstreetmap.mrs"
+  },
+  {
+    "name": "OpenWrt",
+    "id": "openwrt",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/openwrt.mrs"
+  },
+  {
+    "name": "Oracle",
+    "id": "oracle",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/oracle.mrs"
+  },
+  {
+    "name": "OVH",
+    "id": "ovh",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/ovh.mrs"
+  },
+  {
+    "name": "Panasonic",
+    "id": "panasonic",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/panasonic.mrs"
+  },
+  {
+    "name": "PayPal",
+    "id": "paypal",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/paypal.mrs"
+  },
+  {
+    "name": "Perplexity",
+    "id": "perplexity",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/perplexity.mrs"
+  },
+  {
+    "name": "Pixiv",
+    "id": "pixiv",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/pixiv.mrs"
+  },
+  {
+    "name": "QT",
+    "id": "qt",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/qt.mrs"
+  },
+  {
+    "name": "Qualcomm",
+    "id": "qualcomm",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/qualcomm.mrs"
+  },
+  {
+    "name": "Reddit",
+    "id": "reddit",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/reddit.mrs"
+  },
+  {
+    "name": "Redhat",
+    "id": "redhat",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/redhat.mrs"
+  },
+  {
+    "name": "Riot Games",
+    "id": "riot",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/riot.mrs"
+  },
+  {
+    "name": "Roblox",
+    "id": "roblox",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/roblox.mrs"
+  },
+  {
+    "name": "Rockstar Games",
+    "id": "rockstar",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/rockstar.mrs"
+  },
+  {
+    "name": "RuTracker",
+    "id": "rutracker",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/rutracker.mrs"
+  },
+  {
+    "name": "Seasonvar",
+    "id": "seasonvar",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/seasonvar.mrs"
+  },
+  {
+    "name": "Sony",
+    "id": "sony",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/sony.mrs"
+  },
+  {
+    "name": "Spotify",
+    "id": "spotify",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/spotify.mrs"
+  },
+  {
+    "name": "Steam",
+    "id": "steam",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/steam.mrs"
+  },
+  {
+    "name": "Tailscale",
+    "id": "tailscale",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/tailscale.mrs"
+  },
+  {
+    "name": "Telegram",
+    "id": "telegram",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/telegram.mrs"
+  },
+  {
+    "name": "Tencent",
+    "id": "tencent",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/tencent.mrs"
+  },
+  {
+    "name": "TikTok",
+    "id": "tiktok",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/tiktok.mrs"
+  },
+  {
+    "name": "Twitch fix",
+    "id": "twitch-fix",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/twitch-fix.mrs"
+  },
+  {
+    "name": "Twitch",
+    "id": "twitch",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/twitch.mrs"
+  },
+  {
+    "name": "Ubisoft",
+    "id": "ubisoft",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/ubisoft.mrs"
+  },
+  {
+    "name": "Vercel",
+    "id": "vercel",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/vercel.mrs"
+  },
+  {
+    "name": "Wallhaven",
+    "id": "wallhaven",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/wallhaven.mrs"
+  },
+  {
+    "name": "Wargaming",
+    "id": "wargaming",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/wargaming.mrs"
+  },
+  {
+    "name": "WhatsApp",
+    "id": "whatsapp",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/whatsapp.mrs"
+  },
+  {
+    "name": "X",
+    "id": "x",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/x.mrs"
+  },
+  {
+    "name": "Xbox",
+    "id": "xbox",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/xbox.mrs"
+  },
+  {
+    "name": "YouTube",
+    "id": "youtube",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/services/youtube.mrs"
+  },
+  {
+    "name": "Akamai CIDR",
+    "id": "akamai-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/akamai.list"
+  },
+  {
+    "name": "Bunny CIDR",
+    "id": "bunny-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/bunny.list"
+  },
+  {
+    "name": "CDN77 CIDR",
+    "id": "cdn77-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/cdn77.list"
+  },
+  {
+    "name": "Cloudflare CIDR",
+    "id": "cloudflare-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/cloudflare.list"
+  },
+  {
+    "name": "Contabo CIDR",
+    "id": "contabo-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/contabo.list"
+  },
+  {
+    "name": "Datacamp CIDR",
+    "id": "datacamp-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/datacamp.list"
+  },
+  {
+    "name": "DigitalOcean CIDR",
+    "id": "digitalocean-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/digitalocean.list"
+  },
+  {
+    "name": "Discord voice CIDR",
+    "id": "discord-voice-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/discord-voice.list"
+  },
+  {
+    "name": "Fastly CIDR",
+    "id": "fastly-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/fastly.list"
+  },
+  {
+    "name": "Gcore CIDR",
+    "id": "gcore-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/gcore.list"
+  },
+  {
+    "name": "Hetzner CIDR",
+    "id": "hetzner-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/hetzner.list"
+  },
+  {
+    "name": "Meta CIDR",
+    "id": "meta-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/meta.list"
+  },
+  {
+    "name": "OVH CIDR",
+    "id": "ovh-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/ovh.list"
+  },
+  {
+    "name": "Roblox CIDR",
+    "id": "roblox-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/roblox.list"
+  },
+  {
+    "name": "Scalaxy CIDR",
+    "id": "scalaxy-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/scalaxy.list"
+  },
+  {
+    "name": "Scaleway CIDR",
+    "id": "scaleway-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/scaleway.list"
+  },
+  {
+    "name": "Telegram CIDR",
+    "id": "telegram-ipcidr",
+    "type": "ipcidr",
+    "format": "text",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/subnets/dual/telegram.list"
+  }
+]

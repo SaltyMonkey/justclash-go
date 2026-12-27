@@ -1,0 +1,331 @@
+[
+  {
+    "name": "Amazon ADS",
+    "id": "amazon-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/amazon-ads.mrs"
+  },
+  {
+    "name": "Apple ADS",
+    "id": "apple-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/apple-ads.mrs"
+  },
+  {
+    "name": "Category ADS all",
+    "id": "category-ads-all",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/category-ads-all.mrs"
+  },
+  {
+    "name": "Category bank RU ADS",
+    "id": "category-bank-ru-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/category-bank-ru-ads.mrs"
+  },
+  {
+    "name": "Category eCommerce RU ADS",
+    "id": "category-ecommerce-ru-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/category-ecommerce-ru-ads.mrs"
+  },
+  {
+    "name": "Category RU ADS",
+    "id": "category-ru-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/category-ru-ads.mrs"
+  },
+  {
+    "name": "Google ADS",
+    "id": "google-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/google-ads.mrs"
+  },
+  {
+    "name": "Hagezi light ADS",
+    "id": "hagezi-light-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/hagezi-light-ads.mrs"
+  },
+  {
+    "name": "Hagezi popups ADS",
+    "id": "hagezi-popups-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/hagezi-popups-ads.mrs"
+  },
+  {
+    "name": "Hagezi pro ADS",
+    "id": "hagezi-pro-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/hagezi-pro-ads.mrs"
+  },
+  {
+    "name": "Hagezi pro mini ADS",
+    "id": "hagezi-pro-mini-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/hagezi-pro-mini-ads.mrs"
+  },
+  {
+    "name": "Hagezi pro plus mini ADS",
+    "id": "hagezi-pro-plus-mini-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/hagezi-pro-plus-mini-ads.mrs"
+  },
+  {
+    "name": "Hagezi ultimate mini ADS",
+    "id": "hagezi-ultimate-mini-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/hagezi-ultimate-mini-ads.mrs"
+  },
+  {
+    "name": "Meta ADS",
+    "id": "meta-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/meta-ads.mrs"
+  },
+  {
+    "name": "Microsoft ADS",
+    "id": "microsoft-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/microsoft-ads.mrs"
+  },
+  {
+    "name": "OISD big",
+    "id": "oisd-big",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/oisd-big.mrs"
+  },
+  {
+    "name": "OISD small",
+    "id": "oisd-small",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/oisd-small.mrs"
+  },
+  {
+    "name": "Ozon ADS",
+    "id": "ozon-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/ozon-ads.mrs"
+  },
+  {
+    "name": "Sber ADS",
+    "id": "sber-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/sber-ads.mrs"
+  },
+  {
+    "name": "Spotify ADS",
+    "id": "spotify-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/spotify-ads.mrs"
+  },
+  {
+    "name": "Wildberries ADS",
+    "id": "wildberries-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/wildberries-ads.mrs"
+  },
+  {
+    "name": "X ADS",
+    "id": "x-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/x-ads.mrs"
+  },
+  {
+    "name": "X5 ADS",
+    "id": "x5-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/x5-ads.mrs"
+  },
+  {
+    "name": "Yandex ADS",
+    "id": "yandex-ads",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/ads/yandex-ads.mrs"
+  },
+  {
+    "name": "Hagezi NSFW",
+    "id": "hagezi-nsfw",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/nsfw/hagezi-nsfw.mrs"
+  },
+  {
+    "name": "OISD NSFW small",
+    "id": "oisd-nsfw-small",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/nsfw/oisd-nsfw-small.mrs"
+  },
+  {
+    "name": "OISD NSFW",
+    "id": "oisd-nsfw",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/nsfw/oisd-nsfw.mrs"
+  },
+  {
+    "name": "Hagezi antipiracy",
+    "id": "hagezi-antipiracy",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-antipiracy.mrs"
+  },
+  {
+    "name": "Hagezi badware hosters",
+    "id": "hagezi-badware-hosters",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-badware-hosters.mrs"
+  },
+  {
+    "name": "Hagezi DynDNS",
+    "id": "hagezi-dyndns",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-dyndns.mrs"
+  },
+  {
+    "name": "Hagezi fakes scam trap",
+    "id": "hagezi-fakes-scam-trap",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-fakes-scam-trap.mrs"
+  },
+  {
+    "name": "Hagezi gambling medium",
+    "id": "hagezi-gambling-medium",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-gambling-medium.mrs"
+  },
+  {
+    "name": "Hagezi gambling mini",
+    "id": "hagezi-gambling-mini",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-gambling-mini.mrs"
+  },
+  {
+    "name": "Hagezi social network",
+    "id": "hagezi-social-network",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-social-network.mrs"
+  },
+  {
+    "name": "Hagezi spy amazon",
+    "id": "hagezi-spy-amazon",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-amazon.mrs"
+  },
+  {
+    "name": "Hagezi spy apple",
+    "id": "hagezi-spy-apple",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-apple.mrs"
+  },
+  {
+    "name": "Hagezi spy huawei",
+    "id": "hagezi-spy-huawei",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-huawei.mrs"
+  },
+  {
+    "name": "Hagezi spy LG webOS",
+    "id": "hagezi-spy-lgwebos",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-lgwebos.mrs"
+  },
+  {
+    "name": "Hagezi spy OPPO realme",
+    "id": "hagezi-spy-opporealme",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-opporealme.mrs"
+  },
+  {
+    "name": "Hagezi spy Samsung",
+    "id": "hagezi-spy-samsung",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-samsung.mrs"
+  },
+  {
+    "name": "Hagezi spy TikTok",
+    "id": "hagezi-spy-tiktok",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-tiktok.mrs"
+  },
+  {
+    "name": "Hagezi spy Vivo",
+    "id": "hagezi-spy-vivo",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-vivo.mrs"
+  },
+  {
+    "name": "Hagezi spy WinOffice",
+    "id": "hagezi-spy-winoffice",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-winoffice.mrs"
+  },
+  {
+    "name": "Hagezi spy Xiaomi",
+    "id": "hagezi-spy-xiaomi",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-spy-xiaomi.mrs"
+  },
+  {
+    "name": "Hagezi TIF mini",
+    "id": "hagezi-tif-mini",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-tif-mini.mrs"
+  },
+  {
+    "name": "Hagezi TIF",
+    "id": "hagezi-tif",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-tif.mrs"
+  },
+  {
+    "name": "Hagezi URL shorteners",
+    "id": "hagezi-url-shorteners",
+    "type": "domain",
+    "format": "mrs",
+    "url": "https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data@main/badware/hagezi-url-shorteners.mrs"
+  }
+]

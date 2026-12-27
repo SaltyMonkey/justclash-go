@@ -1,0 +1,39 @@
+{
+  "proxy": {
+    "enabled": "1",
+    "mode": "uri",
+    "ip_version": "dual",
+    "use_proxy_for_list_update": "0",
+    "list_update_interval": "172800",
+    "size_limit": "10485760"
+  },
+  "provider": {
+    "enabled": "1",
+    "proxy": "DIRECT",
+    "override_ip_version": "dual",
+    "override_reality_mlkem768": "1",
+    "update_interval": "3600",
+    "size_limit": "10485760",
+    "header_hwid": "real",
+    "header_user_agent": "__mihomo__",
+    "health_check": "1",
+    "health_check_url": "https://www.gstatic.com/generate_204",
+    "health_check_expected_status": "200/204",
+    "health_check_interval": "360",
+    "health_check_timeout": "5000",
+    "health_check_lazy": "1"
+  },
+  "group": {
+    "enabled": "1",
+    "group_type": "select",
+    "max_failed_times": "5",
+    "check_url": "https://www.gstatic.com/generate_204",
+    "expected_status": "200/204",
+    "check_interval": "180",
+    "check_timeout": "5000",
+    "lazy": "1",
+    "use_proxy_group_for_list_update": "0",
+    "list_update_interval": "172800",
+    "size_limit": "10485760"
+  }
+}

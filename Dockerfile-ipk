@@ -1,0 +1,55 @@
+ARG SDK_IMAGE=openwrt/sdk:x86-64-24.10.0
+
+FROM golang:1.27 AS go-builder
+
+ARG GOARCH=amd64
+ARG GOARM=
+ARG GOMIPS=
+ARG GOMIPS64=
+ARG PKG_VERSION=
+ARG USE_UPX=0
+
+RUN if [ "${USE_UPX}" = "1" ]; then \
+        apt-get update && \
+        apt-get install -y --no-install-recommends upx-ucl && \
+        rm -rf /var/lib/apt/lists/*; \
+    fi
+
+WORKDIR /go-src
+COPY ./src/go.mod ./src/go.sum ./
+RUN go mod download
+
+COPY ./src ./
+RUN LDFLAGS="-s -w" && \
+    if [ -n "${PKG_VERSION}" ]; then \
+        LDFLAGS="${LDFLAGS} -X github.com/SaltyMonkey/justclash-go/src/app/constants.Version=${PKG_VERSION}"; \
+    else \
+        LDFLAGS="${LDFLAGS} -X github.com/SaltyMonkey/justclash-go/src/app/constants.Version=dev-$(date -u +%Y-%m-%d)"; \
+    fi && \
+    CGO_ENABLED=0 GOOS=linux GOARCH="${GOARCH}" GOARM="${GOARM}" GOMIPS="${GOMIPS}" GOMIPS64="${GOMIPS64}" \
+    go build -trimpath \
+    -gcflags="all=-l" \
+    -ldflags="${LDFLAGS}" \
+    -o /out/justclash . && \
+    if [ "${USE_UPX}" = "1" ]; then \
+        upx --best --lzma /out/justclash && \
+        upx -t /out/justclash; \
+    fi
+
+FROM ${SDK_IMAGE}
+
+WORKDIR /builder
+
+RUN ./scripts/feeds update -a && \
+    ./scripts/feeds install luci-base nftables && \
+    mkdir -p package/feeds/utilities/ package/feeds/luci/
+
+COPY --chown=buildbot:buildbot ./justclash package/feeds/utilities/justclash
+COPY --chown=buildbot:buildbot ./luci-app-justclash package/feeds/luci/luci-app-justclash
+COPY --from=go-builder --chown=buildbot:buildbot /out/justclash package/feeds/utilities/justclash/files/usr/bin/justclash
+COPY --chown=buildbot:buildbot ./src/app/constants/defaults/cli_defaults.json package/feeds/luci/luci-app-justclash/htdocs/luci-static/resources/view/justclash/cli_defaults.json
+
+RUN sed -i 's/^[[:space:]]*DEPENDS:=.*/\tEXTRA_DEPENDS:=ubox (>=0), rpcd (>=0), curl (>=0), nftables (>=0), kmod-nft-tproxy (>=0), kmod-nf-tproxy (>=0), kmod-nft-nat (>=0), kmod-nft-fib (>=0), ca-bundle (>=0), zoneinfo-all (>=0)\n\tDEPENDS:=/' package/feeds/utilities/justclash/Makefile && \
+    sed -i 's/^[[:space:]]*LUCI_DEPENDS:=.*/\tEXTRA_DEPENDS:=luci-base (>=0), justclash (>=0)\nLUCI_DEPENDS:=/' package/feeds/luci/luci-app-justclash/Makefile && \
+    make defconfig && \
+    make package/justclash/compile package/luci-app-justclash/compile -j1

@@ -1,0 +1,122 @@
+services:
+  go-builder:
+    image: golang:1.27
+    container_name: justclash-go-builder
+    environment:
+      - CGO_ENABLED=0
+      - GOOS=linux
+      - GOARCH=${GOARCH:-amd64}
+      - GOARM=${GOARM:-}
+      - GOMIPS=${GOMIPS:-}
+      - GOMIPS64=${GOMIPS64:-}
+      - PKG_VERSION
+      - USE_UPX=${USE_UPX:-0}
+    volumes:
+      - ./src:/go-src:ro
+      - ./output/bin:/out
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    working_dir: /go-src
+    command:
+      - /bin/sh
+      - -c
+      - |
+        LDFLAGS="-s -w"
+        if [ -n "$${PKG_VERSION:-}" ]; then
+          LDFLAGS="$${LDFLAGS} -X github.com/SaltyMonkey/justclash-go/src/app/constants.Version=$${PKG_VERSION}"
+        else
+          LDFLAGS="$${LDFLAGS} -X github.com/SaltyMonkey/justclash-go/src/app/constants.Version=dev-$$(date -u +%Y-%m-%d)"
+        fi
+        go build -trimpath \
+          -gcflags="all=-l" \
+          -ldflags="$${LDFLAGS}" \
+          -o /out/justclash . &&
+        if [ "$${USE_UPX}" = "1" ]; then
+          command -v upx >/dev/null 2>&1 || (apt-get update && apt-get install -y --no-install-recommends upx-ucl && rm -rf /var/lib/apt/lists/*)
+          upx --best --lzma /out/justclash && upx -t /out/justclash
+        fi
+
+  ipk-builder:
+    image: ${IPK_SDK_IMAGE:-openwrt/sdk:x86-64-24.10.0}
+    container_name: ipk-builder
+    depends_on:
+      go-builder:
+        condition: service_completed_successfully
+    volumes:
+      - ./justclash:/src/justclash:ro
+      - ./luci-app-justclash:/src/luci-app-justclash:ro
+      - ./src/app/constants/defaults/cli_defaults.json:/src/cli_defaults.json:ro
+      - ./output/bin:/src/bin:ro
+      - ./output/ipk:/output
+    working_dir: /builder
+    command:
+      - /bin/bash
+      - -c
+      - |
+        ./scripts/feeds update -a &&
+        ./scripts/feeds install luci-base nftables &&
+        mkdir -p package/feeds/utilities/ package/feeds/luci/ &&
+        rm -rf package/feeds/utilities/justclash && cp -r /src/justclash package/feeds/utilities/justclash &&
+        mkdir -p package/feeds/utilities/justclash/files/usr/bin &&
+        cp /src/bin/justclash package/feeds/utilities/justclash/files/usr/bin/justclash &&
+        chmod 0755 package/feeds/utilities/justclash/files/usr/bin/justclash &&
+        rm -rf package/feeds/luci/luci-app-justclash && cp -r /src/luci-app-justclash package/feeds/luci/luci-app-justclash &&
+        cp /src/cli_defaults.json package/feeds/luci/luci-app-justclash/htdocs/luci-static/resources/view/justclash/cli_defaults.json &&
+        sed -i 's/^[[:space:]]*DEPENDS:=.*/\tEXTRA_DEPENDS:=ubox (>=0), rpcd (>=0), curl (>=0), nftables (>=0), kmod-nft-tproxy (>=0), kmod-nf-tproxy (>=0), kmod-nft-nat (>=0), kmod-nft-fib (>=0), ca-bundle (>=0), zoneinfo-all (>=0)\n\tDEPENDS:=/' package/feeds/utilities/justclash/Makefile &&
+        sed -i 's/^[[:space:]]*LUCI_DEPENDS:=.*/\tEXTRA_DEPENDS:=luci-base (>=0), justclash (>=0)\nLUCI_DEPENDS:=/' package/feeds/luci/luci-app-justclash/Makefile &&
+        rm -f bin/packages/*/utilities/justclash*.ipk &&
+        rm -f bin/packages/*/luci/luci-app-justclash*.ipk &&
+        rm -f bin/packages/*/luci/luci-i18n-justclash*.ipk &&
+        make defconfig &&
+        make package/justclash/compile package/luci-app-justclash/compile -j1 &&
+        for f in bin/packages/*/utilities/justclash_*.ipk bin/packages/*/luci/luci-app-justclash_*.ipk bin/packages/*/luci/luci-i18n-justclash-ru_*.ipk bin/packages/*/luci/luci-i18n-justclash-zh-cn_*.ipk; do
+          [ -e "$$f" ] || continue
+          base=$$(basename "$$f")
+          newname="$${base/_/-}"
+          cp "$$f" "/output/$$newname"
+        done
+
+  apk-builder:
+    image: ${APK_SDK_IMAGE:-openwrt/sdk:x86-64-25.12.4}
+    container_name: apk-builder
+    depends_on:
+      go-builder:
+        condition: service_completed_successfully
+    volumes:
+      - ./justclash:/src/justclash:ro
+      - ./luci-app-justclash:/src/luci-app-justclash:ro
+      - ./src/app/constants/defaults/cli_defaults.json:/src/cli_defaults.json:ro
+      - ./output/bin:/src/bin:ro
+      - ./output/apk:/output
+    working_dir: /builder
+    command:
+      - /bin/bash
+      - -c
+      - |
+        ./scripts/feeds update -a &&
+        ./scripts/feeds install luci-base nftables &&
+        mkdir -p package/feeds/utilities/ package/feeds/luci/ &&
+        rm -rf package/feeds/utilities/justclash && cp -r /src/justclash package/feeds/utilities/justclash &&
+        mkdir -p package/feeds/utilities/justclash/files/usr/bin &&
+        cp /src/bin/justclash package/feeds/utilities/justclash/files/usr/bin/justclash &&
+        chmod 0755 package/feeds/utilities/justclash/files/usr/bin/justclash &&
+        rm -rf package/feeds/luci/luci-app-justclash && cp -r /src/luci-app-justclash package/feeds/luci/luci-app-justclash &&
+        cp /src/cli_defaults.json package/feeds/luci/luci-app-justclash/htdocs/luci-static/resources/view/justclash/cli_defaults.json &&
+        { grep -qF 'addprefix !,$$(CONFLICTS)' include/package-pack.mk ||
+          (awk '{ print; if ($$0 == "    Package/$$(1)/DEPENDS := $$$$(foreach dep,$$$$(filter-out @%,$$$$(IDEPEND_$$(1))),$$$$(dep)$$$$(call GetABISuffix,$$$$(dep)))") { print "    ifneq ($$(CONFIG_USE_APK),)"; print "    # apk has no conflicts field. A dependency prefixed with \"!\" is a"; print "    # conflict, see apk-world(5)."; print "    Package/$$(1)/DEPENDS += $$$$(addprefix !,$$(CONFLICTS))"; print "    endif"; patched++ } } END { if (patched != 1) exit 1 }' include/package-pack.mk > include/package-pack.mk.tmp &&
+           mv include/package-pack.mk.tmp include/package-pack.mk); } &&
+        sed -i 's/^[[:space:]]*DEPENDS:=.*/\tEXTRA_DEPENDS:=ubox (>=0), rpcd (>=0), curl (>=0), nftables (>=0), kmod-nft-tproxy (>=0), kmod-nf-tproxy (>=0), kmod-nft-nat (>=0), kmod-nft-fib (>=0), ca-bundle (>=0), zoneinfo-all (>=0)\n\tDEPENDS:=/' package/feeds/utilities/justclash/Makefile &&
+        sed -i 's/^[[:space:]]*LUCI_DEPENDS:=.*/\tEXTRA_DEPENDS:=luci-base (>=0), justclash (>=0)\nLUCI_DEPENDS:=/' package/feeds/luci/luci-app-justclash/Makefile &&
+        rm -f bin/packages/*/utilities/justclash*.apk &&
+        rm -f bin/packages/*/luci/luci-app-justclash*.apk &&
+        rm -f bin/packages/*/luci/luci-i18n-justclash*.apk &&
+        make defconfig &&
+        make package/justclash/compile package/luci-app-justclash/compile -j1 &&
+        for f in bin/packages/*/utilities/justclash-*.apk bin/packages/*/luci/luci-app-justclash-*.apk bin/packages/*/luci/luci-i18n-justclash-ru-*.apk bin/packages/*/luci/luci-i18n-justclash-zh-cn-*.apk; do
+          [ -e "$$f" ] || continue
+          cp "$$f" /output/
+        done
+
+volumes:
+  go-mod-cache:
+  go-build-cache:

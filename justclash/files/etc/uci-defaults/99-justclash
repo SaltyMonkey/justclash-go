@@ -1,0 +1,217 @@
+#!/bin/sh
+# shellcheck shell=dash
+[ -f /etc/config/justclash ] || exit 0
+
+if ! /usr/bin/justclash config init; then
+    logger -p user.err -t justclash "Failed to initialize service credentials or permissions."
+    exit 1
+fi
+
+# Upgrade compatibility starts at v0.90.13_rc4.
+migration_changed=0
+
+add_missing_option() {
+    local path="$1" default_value="$2"
+
+    if ! uci -q get "$path" >/dev/null; then
+        uci set "$path"="$default_value" || return 1
+        migration_changed=1
+    fi
+}
+
+# A new UI default is no excuse to re-enable old identity headers.
+for section in $(uci -q show justclash | sed -n 's/^\(justclash\.[^.]*\)=proxy_provider$/\1/p'); do
+    if [ -z "$(uci -q get "${section}.header_hwid")" ]; then
+        uci set "${section}.header_hwid=-" || exit 1
+        migration_changed=1
+    fi
+done
+
+for option in use_mixed_port mixed_port mixed_port_bind_interface proxy_authentication; do
+    if uci -q get "justclash.proxy.$option" >/dev/null 2>&1; then
+        uci -q delete "justclash.proxy.$option" || exit 1
+        migration_changed=1
+    fi
+done
+
+if uci -q get justclash.mixed_port_rules >/dev/null 2>&1; then
+    uci -q delete justclash.mixed_port_rules || exit 1
+    migration_changed=1
+fi
+
+# Keep blocking enabled when retiring the firewall REJECT mode.
+for option in nft_quic_mode nft_dot_mode nft_doh_mode nft_dot_quic_mode; do
+    if [ "$(uci -q get "justclash.settings.$option")" = "REJECT" ]; then
+        uci set "justclash.settings.$option=DROP" || exit 1
+        migration_changed=1
+    fi
+done
+
+if uci -q get justclash.settings.nft_apply_changes_router >/dev/null 2>&1; then
+    uci -q delete justclash.settings.nft_apply_changes_router || exit 1
+    migration_changed=1
+fi
+
+if uci -q get justclash.settings.routing_mode >/dev/null 2>&1; then
+    uci -q delete justclash.settings.routing_mode || exit 1
+    migration_changed=1
+fi
+
+if [ "$(uci -q get justclash.final_rules)" = "final_rules" ]; then
+    uci -q delete justclash.final_rules || exit 1
+    migration_changed=1
+fi
+
+for option in fake_ip_exclude_rulesets fake_ip_exclude_geosites; do
+    if uci -q get "justclash.proxy.$option" >/dev/null 2>&1; then
+        uci -q delete "justclash.proxy.$option" || exit 1
+        migration_changed=1
+    fi
+done
+
+# Keep an explicit new setting; upgrade should not win an argument with the user.
+if legacy_dns_mode=$(uci -q get justclash.settings.nft_dns_udp_mode); then
+    add_missing_option "justclash.settings.nft_dns_mode" "$legacy_dns_mode" || exit 1
+    uci -q delete justclash.settings.nft_dns_udp_mode || exit 1
+    migration_changed=1
+fi
+add_missing_option "justclash.settings.nft_dns_mode" "BY RULES" || exit 1
+add_missing_option "justclash.settings.config_autobackup" "0" || exit 1
+add_missing_option "justclash.settings.config_cron_backup_string" "0 3 * * 0" || exit 1
+add_missing_option "justclash.settings.config_backup_dir" "/tmp" || exit 1
+add_missing_option "justclash.settings.config_backup_keep" "5" || exit 1
+add_missing_option "justclash.settings.mihomo_scheduled_bypass" "0" || exit 1
+add_missing_option "justclash.settings.mihomo_cron_scheduled_bypass_on_string" "0 23 * * *" || exit 1
+add_missing_option "justclash.settings.mihomo_cron_scheduled_bypass_off_string" "0 5 * * *" || exit 1
+add_missing_option "justclash.settings.mihomo_disable_system_ca" "0" || exit 1
+add_missing_option "justclash.settings.mihomo_disable_embed_ca" "0" || exit 1
+add_missing_option "justclash.proxy.respect_rules" "0" || exit 1
+add_missing_option "justclash.direct_rules" "direct_rules" || exit 1
+
+if uci -q get justclash.settings.skip_environment_checks >/dev/null 2>&1; then
+    uci -q delete justclash.settings.skip_environment_checks || exit 1
+    migration_changed=1
+fi
+
+if legacy_ipv6_reject=$(uci -q get justclash.settings.nft_ipv6_drop_forwarded); then
+    add_missing_option "justclash.settings.nft_ipv6_reject_forwarded" "$legacy_ipv6_reject" || exit 1
+    uci -q delete justclash.settings.nft_ipv6_drop_forwarded || exit 1
+    migration_changed=1
+fi
+add_missing_option "justclash.settings.nft_ipv6_reject_forwarded" "0" || exit 1
+
+if uci -q get justclash.settings.ntpd_start >/dev/null 2>&1; then
+    uci -q delete justclash.settings.ntpd_start || exit 1
+    migration_changed=1
+fi
+
+# Map legacy OpenWrt logical controller_bind_interface names (e.g. lan) to Linux device names (e.g. br-lan).
+cur_bind=$(uci -q get justclash.proxy.controller_bind_interface)
+if [ -n "$cur_bind" ] && [ "$cur_bind" != "-" ] && [ ! -e "/sys/class/net/${cur_bind}" ]; then
+    dev_bind=""
+    if command -v ubus >/dev/null 2>&1 && command -v jsonfilter >/dev/null 2>&1; then
+        bind_status=$(ubus call "network.interface.${cur_bind}" status 2>/dev/null)
+        if [ -n "$bind_status" ]; then
+            dev_bind=$(printf '%s' "$bind_status" | jsonfilter -e '@.l3_device' 2>/dev/null)
+            [ -z "$dev_bind" ] && dev_bind=$(printf '%s' "$bind_status" | jsonfilter -e '@.device' 2>/dev/null)
+        fi
+    fi
+    if [ -z "$dev_bind" ]; then
+        dev_bind=$(uci -q get "network.${cur_bind}.device" 2>/dev/null)
+    fi
+    if [ -n "$dev_bind" ] && [ -e "/sys/class/net/${dev_bind}" ]; then
+        uci set "justclash.proxy.controller_bind_interface=$dev_bind" || exit 1
+        migration_changed=1
+    else
+        logger -p user.warn -t justclash "Could not map controller_bind_interface '${cur_bind}' to a Linux device; set it to a device name such as br-lan."
+    fi
+fi
+
+# Replace only the obsolete packaged default; user-supplied sources stay put.
+legacy_rulesets_url="https://cdn.jsdelivr.net/gh/saltymonkey/mrs-parsed-data"
+current_rulesets_url=$(uci -q get justclash.settings.mihomo_rulesets_files_download_url)
+case "$current_rulesets_url" in
+"$legacy_rulesets_url" | "$legacy_rulesets_url/")
+    uci set "justclash.settings.mihomo_rulesets_files_download_url=https://cdn.jsdelivr.net/gh/SaltyMonkey/mrs-parsed-data@main/justclash" || exit 1
+    migration_changed=1
+    ;;
+esac
+
+# Strip retired ':resolve' suffixes from ruleset lists while preserving order and deduplicating.
+strip_resolve_list() {
+    local path="$1" raw item clean kept="" changed=0
+    raw=$(uci -q get "$path" 2>/dev/null) || return 0
+    case "$raw" in
+    *:resolve*) ;;
+    *) return 0 ;;
+    esac
+    for item in $raw; do
+        case "$item" in
+        *:resolve)
+            clean="${item%:resolve}"
+            changed=1
+            ;;
+        *)
+            clean="$item"
+            ;;
+        esac
+        [ -z "$clean" ] && continue
+        case " $kept " in
+        *" $clean "*) ;;
+        *) kept="${kept:+$kept }$clean" ;;
+        esac
+    done
+    [ "$changed" -eq 1 ] || return 0
+    uci -q delete "$path" || return 1
+    for item in $kept; do
+        uci add_list "$path=$item" || return 1
+    done
+    migration_changed=1
+}
+
+for section in $(uci -q show justclash | sed -n -e 's/^\(justclash\.[^.]*\)=direct_rules$/\1/p' -e 's/^\(justclash\.[^.]*\)=proxy_group$/\1/p' -e 's/^\(justclash\.[^.]*\)=proxies$/\1/p'); do
+    strip_resolve_list "${section}.enabled_list" || exit 1
+done
+for section in $(uci -q show justclash | sed -n 's/^\(justclash\.[^.]*\)=block_rules$/\1/p'); do
+    strip_resolve_list "${section}.enabled_blocklist" || exit 1
+done
+
+if [ "$migration_changed" -eq 1 ]; then
+    uci commit justclash || exit 1
+fi
+
+# Remove legacy shell-era files left behind across upgrades.
+removed_legacy_rpcd=0
+if [ -e /usr/libexec/rpcd/justclash-core ] || [ -L /usr/libexec/rpcd/justclash-core ]; then
+    rm -f -- /usr/libexec/rpcd/justclash-core || exit 1
+    removed_legacy_rpcd=1
+fi
+for legacy_path in \
+    /usr/bin/justclash.sh \
+    /etc/uci-defaults/99-justclash-migrate-config \
+    /etc/justclash/rulesets.txt \
+    /etc/justclash/block.rulesets.txt \
+    /etc/justclash/user.rulesets.txt \
+    /etc/justclash/user.block.rulesets.txt; do
+    if [ -e "$legacy_path" ] || [ -L "$legacy_path" ]; then
+        rm -f -- "$legacy_path" || exit 1
+        case "$legacy_path" in
+        /etc/justclash/user.rulesets.txt | /etc/justclash/user.block.rulesets.txt)
+            logger -p user.info -t justclash "Removed legacy ruleset catalog: ${legacy_path}" || true
+            ;;
+        esac
+    fi
+done
+if [ -d /usr/lib/justclash ] || [ -L /usr/lib/justclash ]; then
+    rm -rf -- /usr/lib/justclash || exit 1
+fi
+if [ "$removed_legacy_rpcd" -eq 1 ] && [ -x /etc/init.d/rpcd ]; then
+    /etc/init.d/rpcd reload || true
+fi
+
+/usr/bin/justclash config init || {
+    logger -p user.err -t justclash "Failed to enforce permissions on service configuration files."
+    exit 1
+}
+
+exit 0

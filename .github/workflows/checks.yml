@@ -1,0 +1,90 @@
+name: Checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go vet, test, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src
+    env:
+      CGO_ENABLED: '0'
+      GOOS: linux
+      GOARCH: amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Test (race)
+        env:
+          CGO_ENABLED: '1'
+        run: go test -race ./...
+
+      - name: Build
+        run: go build -trimpath -gcflags="all=-l" -o /tmp/justclash .
+
+  luci:
+    name: LuCI ESLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: luci-app-justclash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: luci-app-justclash/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+  shell:
+    name: Shell syntax and ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check shell scripts
+        shell: bash
+        run: |
+          sh_scripts=(
+            service.sh
+            justclash/files/etc/init.d/justclash
+            justclash/files/etc/uci-defaults/99-justclash
+            justclash/files/usr/libexec/rpcd/justclash
+          )
+          bash_script=luci-app-justclash/translation-sync.sh
+
+          for script in "${sh_scripts[@]}"; do
+            sh -n "$script"
+          done
+          bash -n "$bash_script"
+
+          shellcheck "${sh_scripts[@]}" "$bash_script"

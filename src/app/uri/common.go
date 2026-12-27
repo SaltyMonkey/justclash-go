@@ -1,0 +1,477 @@
+package uri
+
+import (
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+type queryParam struct {
+	key   string
+	value string
+}
+
+func isTruthy(v string) bool {
+	switch strings.ToLower(v) {
+	case "1", "t", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
+func isFalsy(v string) bool {
+	switch strings.ToLower(v) {
+	case "0", "f", "false", "no", "off":
+		return true
+	default:
+		return false
+	}
+}
+
+func isDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := range len(s) {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func isSHA256Hex(s string) bool {
+	cleaned := strings.ReplaceAll(s, ":", "")
+	if len(cleaned) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(cleaned)
+	return err == nil
+}
+
+func hasControlChars(s string) bool {
+	return strings.IndexFunc(s, unicode.IsControl) >= 0
+}
+
+func checkNoControlChars(values ...string) error {
+	for _, v := range values {
+		if hasControlChars(v) {
+			return errors.New("control characters are not allowed")
+		}
+	}
+	return nil
+}
+
+func checkHeaderMapControlChars(headers map[string]any) error {
+	for k, v := range headers {
+		if hasControlChars(k) {
+			return errors.New("control characters are not allowed in headers")
+		}
+		if s, ok := v.(string); ok && hasControlChars(s) {
+			return errors.New("control characters are not allowed in headers")
+		}
+	}
+	return nil
+}
+
+func percentDecode(s string) (string, error) {
+	if !strings.ContainsRune(s, '%') {
+		return s, nil
+	}
+	decoded, err := url.PathUnescape(s)
+	if err != nil {
+		// url.EscapeError includes part of the input, which can be a credential.
+		return "", errors.New("invalid percent encoding")
+	}
+	return decoded, nil
+}
+
+func queryDecode(s string) string {
+	decoded, err := url.QueryUnescape(s)
+	if err != nil {
+		return s
+	}
+	return decoded
+}
+
+func base64Decode(data string) ([]byte, error) {
+	if data == "" {
+		return nil, errors.New("empty base64 input")
+	}
+	normalized := strings.NewReplacer("_", "/", "-", "+").Replace(data)
+	switch len(normalized) % 4 {
+	case 0:
+	case 2:
+		normalized += "=="
+	case 3:
+		normalized += "="
+	default:
+		return nil, errors.New("invalid base64 length")
+	}
+	return base64.StdEncoding.DecodeString(normalized)
+}
+
+// tryBase64Text is for ambiguous URI fields that can also contain plain text.
+func tryBase64Text(raw string) string {
+	data, err := base64Decode(raw)
+	if err != nil || !utf8.Valid(data) {
+		return ""
+	}
+	s := string(data)
+	if strings.IndexFunc(s, unicode.IsControl) >= 0 {
+		return ""
+	}
+	return s
+}
+
+func normalizePort(raw string, defaultPort int) (int, error) {
+	if raw == "" {
+		if defaultPort >= 1 && defaultPort <= 65535 {
+			return defaultPort, nil
+		}
+		return 0, errors.New("missing port")
+	}
+	if !isDigits(raw) {
+		return 0, errors.New("invalid port")
+	}
+	trimmed := strings.TrimLeft(raw, "0")
+	if trimmed == "" {
+		return 0, errors.New("invalid port")
+	}
+	port, err := strconv.Atoi(trimmed)
+	if err != nil || port < 1 || port > 65535 {
+		return 0, errors.New("port out of range [1..65535]")
+	}
+	return port, nil
+}
+
+// parseHostPort splits authority into decoded host and raw port string.
+// Unbracketed IPv6 literals are rejected.
+func parseHostPort(authority string) (host, rawPort string, err error) {
+	if idx := strings.IndexAny(authority, "?#/"); idx >= 0 {
+		authority = authority[:idx]
+	}
+	if authority == "" {
+		return "", "", errors.New("empty host")
+	}
+
+	if strings.HasPrefix(authority, "[") {
+		end := strings.IndexByte(authority, ']')
+		if end < 0 {
+			return "", "", errors.New("unclosed IPv6 bracket")
+		}
+		host = authority[1:end]
+		suffix := authority[end+1:]
+		if suffix != "" {
+			if !strings.HasPrefix(suffix, ":") {
+				return "", "", errors.New("unexpected suffix after IPv6 host")
+			}
+			rawPort = suffix[1:]
+		}
+	} else {
+		if strings.ContainsAny(authority, "[]") {
+			return "", "", errors.New("invalid brackets in host")
+		}
+		if strings.Count(authority, ":") > 1 {
+			return "", "", errors.New("unbracketed IPv6 host")
+		}
+		if idx := strings.LastIndexByte(authority, ':'); idx >= 0 {
+			host = authority[:idx]
+			rawPort = authority[idx+1:]
+		} else {
+			host = authority
+		}
+	}
+
+	if host == "" {
+		return "", "", errors.New("empty host")
+	}
+	if strings.ContainsRune(rawPort, ':') {
+		return "", "", errors.New("invalid port")
+	}
+	decodedHost, err := percentDecode(host)
+	if err != nil || decodedHost == "" || hasControlChars(decodedHost) {
+		return "", "", errors.New("invalid host")
+	}
+	return decodedHost, rawPort, nil
+}
+
+func splitQuery(raw string) (base, query string) {
+	base, query, _ = strings.Cut(raw, "?")
+	return base, query
+}
+
+func parseQueryParams(query string) []queryParam {
+	if query == "" {
+		return nil
+	}
+	parts := strings.Split(query, "&")
+	params := make([]queryParam, 0, len(parts))
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		k, v, _ := strings.Cut(part, "=")
+		if k == "" {
+			continue
+		}
+		params = append(params, queryParam{key: k, value: v})
+	}
+	return params
+}
+
+func splitCSV(value string) []string {
+	if value == "" {
+		return nil
+	}
+	parts := strings.Split(value, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		trimmed := strings.TrimSpace(p)
+		if trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
+func leadingSlash(path string) string {
+	if path == "" {
+		return "/"
+	}
+	if strings.HasPrefix(path, "/") {
+		return path
+	}
+	return "/" + path
+}
+
+func parseWSEarlyData(path, wsED, wsEH string) (outED, outEH, outPath string) {
+	outED = wsED
+	outEH = wsEH
+	outPath = path
+
+	if base, query, hasQuery := strings.Cut(path, "?"); hasQuery {
+		// Keep raw parameters: reconstructing them turns "x=" into "x".
+		parts := strings.Split(query, "&")
+		kept := parts[:0]
+		for _, part := range parts {
+			key, value, _ := strings.Cut(part, "=")
+			switch {
+			case key == "ed" && isDigits(value):
+				if outED == "" {
+					outED = value
+				}
+			case key == "eh" && value != "":
+				if outEH == "" {
+					outEH = queryDecode(value)
+				}
+			default:
+				kept = append(kept, part)
+			}
+		}
+		if len(kept) == 0 {
+			outPath = base
+		} else if len(kept) != len(parts) {
+			outPath = base + "?" + strings.Join(kept, "&")
+		}
+	}
+
+	if !isDigits(outED) {
+		outED = ""
+	}
+	outEH = strings.ReplaceAll(outEH, ":", "")
+	return outED, outEH, outPath
+}
+
+func newBaseProxy(proxyType, server string, port int, udp bool, opts Options) BaseProxy {
+	return BaseProxy{
+		Name:          opts.Name,
+		Type:          proxyType,
+		Server:        server,
+		Port:          port,
+		UDP:           udp,
+		DialerProxy:   opts.DialerProxy,
+		InterfaceName: opts.InterfaceName,
+		RoutingMark:   opts.RoutingMark,
+		IPVersion:     opts.IPVersion,
+	}
+}
+
+func resolvePacketEncoding(penc string) (packetAddr, xudp bool) {
+	switch penc {
+	case "none":
+		return false, false
+	case "packet", "packetaddr":
+		return true, false
+	default:
+		return false, true
+	}
+}
+
+func parseNumberOrString(value string) any {
+	if value == "" {
+		return nil
+	}
+	if isDigits(value) {
+		if n, err := strconv.Atoi(value); err == nil {
+			return n
+		}
+	}
+	return value
+}
+
+func parseOptionalDigits(value string) *int {
+	if !isDigits(value) {
+		return nil
+	}
+	n, err := strconv.Atoi(value)
+	if err != nil {
+		return nil
+	}
+	return &n
+}
+
+func buildWSOpts(path, host, randomUA, wsED, wsEH string, httpUpgrade bool, extraHeaders map[string]any) *WSOpts {
+	wsOpts := &WSOpts{Path: path}
+
+	headers := make(map[string]any)
+	if randomUA != "" {
+		headers["User-Agent"] = randomUA
+	}
+	if host != "" {
+		headers["Host"] = host
+	}
+	for k, v := range extraHeaders {
+		headers[k] = v
+	}
+	if len(headers) > 0 {
+		wsOpts.Headers = headers
+	}
+
+	edNum := 0
+	if isDigits(wsED) {
+		edNum, _ = strconv.Atoi(wsED)
+	}
+	if httpUpgrade {
+		wsOpts.V2RayHTTPUpgrade = true
+		if edNum > 0 {
+			wsOpts.V2RayHTTPUpgradeFastOpen = true
+		}
+	} else if edNum > 0 {
+		wsOpts.MaxEarlyData = edNum
+		if wsEH != "" {
+			wsOpts.EarlyDataHeaderName = wsEH
+		} else {
+			wsOpts.EarlyDataHeaderName = "Sec-WebSocket-Protocol"
+		}
+	}
+	return wsOpts
+}
+
+func buildGRPCOpts(serviceName, ua, pingInterval string) *GRPCOpts {
+	return &GRPCOpts{
+		GRPCServiceName: serviceName,
+		GRPCUserAgent:   ua,
+		PingInterval:    parseOptionalDigits(pingInterval),
+	}
+}
+
+type tlsWrapperParams struct {
+	shadowTLSPassword string
+	shadowTLSVersion  string
+	restlsPassword    string
+	restlsVersionHint string
+	restlsScript      string
+	jlsUsername       string
+	jlsPassword       string
+}
+
+func (p tlsWrapperParams) hasAny() bool {
+	return p.shadowTLSPassword != "" || p.restlsPassword != "" || p.jlsPassword != ""
+}
+
+func (p tlsWrapperParams) validateSecurityModes(security, network string) error {
+	modes := make([]string, 0, 4)
+	if p.shadowTLSPassword != "" {
+		modes = append(modes, "ShadowTLS")
+	}
+	if p.restlsPassword != "" {
+		modes = append(modes, "Restls")
+	}
+	if p.jlsPassword != "" {
+		modes = append(modes, "JLS")
+	}
+	if security == "reality" {
+		modes = append(modes, "REALITY")
+	}
+	if len(modes) > 1 {
+		return fmt.Errorf("security modes are mutually exclusive: %s", strings.Join(modes, ", "))
+	}
+	if len(modes) == 1 && modes[0] != "REALITY" && (network == "mkcp" || network == "kcp") {
+		return fmt.Errorf("%s only supports TCP transports", modes[0])
+	}
+	if security == "reality" && network == "ws" {
+		return errors.New("REALITY is not supported with ws/httpupgrade transport")
+	}
+	return nil
+}
+
+func (p tlsWrapperParams) build() TLSWrappers {
+	var w TLSWrappers
+	if p.shadowTLSPassword != "" {
+		ver := 2
+		if isDigits(p.shadowTLSVersion) {
+			if n, err := strconv.Atoi(p.shadowTLSVersion); err == nil {
+				ver = n
+			}
+		}
+		w.ShadowTLSOpts = &ShadowTLSOpts{
+			Version:  ver,
+			Password: p.shadowTLSPassword,
+		}
+	}
+	if p.restlsPassword != "" {
+		w.RestlsOpts = &RestlsOpts{
+			Password:     p.restlsPassword,
+			VersionHint:  p.restlsVersionHint,
+			RestlsScript: p.restlsScript,
+		}
+	}
+	if p.jlsPassword != "" {
+		w.JLSOpts = &JLSOpts{
+			Username: p.jlsUsername,
+			Password: p.jlsPassword,
+		}
+	}
+	return w
+}
+
+func validateSecurity(security, publicKey string) error {
+	switch security {
+	case "", "none", "tls":
+		return nil
+	case "reality":
+		if strings.TrimSpace(publicKey) == "" {
+			return errors.New("reality requires a public key")
+		}
+		return nil
+	default:
+		return errors.New("unsupported security mode")
+	}
+}
+
+func buildRealityOpts(pbk, sid, spx string, supportMLKEM bool) *RealityOpts {
+	return &RealityOpts{
+		SupportX25519MLKEM768: &supportMLKEM,
+		PublicKey:             pbk,
+		ShortID:               sid,
+		SpiderX:               spx,
+	}
+}

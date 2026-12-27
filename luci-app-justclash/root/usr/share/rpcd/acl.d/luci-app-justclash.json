@@ -1,0 +1,75 @@
+{
+    "luci-app-justclash": {
+        "description": "Grant UCI and RPC access to LuCI app justclash",
+        "read": {
+            "cgi-io": [
+                "download"
+            ],
+            "file": {
+                "/etc/justclash/rulesets.json": [
+                    "read"
+                ],
+                "/etc/justclash/block.rulesets.json": [
+                    "read"
+                ],
+                "/etc/justclash/user.rulesets.json": [
+                    "read"
+                ],
+                "/etc/justclash/user.block.rulesets.json": [
+                    "read"
+                ],
+                "/etc/passwd": [
+                    "read"
+                ]
+            },
+            "uci": [
+                "justclash"
+            ],
+            "ubus": {
+                "system": [
+                    "board"
+                ],
+                "luci-rpc": [
+                    "getHostHints"
+                ],
+                "justclash": [
+                    "status",
+                    "versions",
+                    "diag",
+                    "config_show_redacted",
+                    "logs"
+                ]
+            }
+        },
+        "write": {
+            "file": {
+                "/etc/justclash/user.rulesets.json": [
+                    "write"
+                ],
+                "/etc/justclash/user.block.rulesets.json": [
+                    "write"
+                ]
+            },
+            "uci": [
+                "justclash"
+            ],
+            "ubus": {
+                "justclash": [
+                    "start",
+                    "stop",
+                    "restart",
+                    "core_restart",
+                    "reload",
+                    "repair",
+                    "bypass",
+                    "backup",
+                    "enable",
+                    "disable",
+                    "diag_unsafe",
+                    "config_show_raw",
+                    "resources_update"
+                ]
+            }
+        }
+    }
+}

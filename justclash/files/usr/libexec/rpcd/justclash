@@ -1,0 +1,646 @@
+#!/bin/sh
+# rpcd exposes this executable as the "justclash" ubus object.
+# JSON parsing and encoding go through OpenWrt's /usr/share/libubox/jshn.sh,
+# never through shell interpolation.
+
+# shellcheck source=/dev/null
+. /usr/share/libubox/jshn.sh
+
+JUSTCLASH_VERSION="__COMPILED_VERSION_VARIABLE__"
+CONTROL_SOCKET="/tmp/justclash/control.sock"
+MIHOMO_SOCKET="/tmp/justclash/mihomo.sock"
+CONFIG_SERVICE="/etc/config/justclash"
+CONFIG_MIHOMO="/tmp/justclash/config.json"
+
+LF='
+'
+
+trim_whitespace() {
+    val="$1"
+
+    while :; do
+        case "$val" in
+        [[:space:]]*) val="${val#?}" ;;
+        *) break ;;
+        esac
+    done
+    while :; do
+        case "$val" in
+        *[[:space:]]) val="${val%?}" ;;
+        *) break ;;
+        esac
+    done
+
+    printf '%s' "$val"
+}
+
+# Return status values in shell variables to avoid a subshell per field.
+json_get_uint() {
+    uint_value=0
+    json_get_type tmp_type "$1" 2>/dev/null || return 0
+    [ "$tmp_type" = "int" ] || return 0
+    json_get_var tmp_val "$1" || return 0
+
+    case "$tmp_val" in
+    "" | *[!0-9]*) ;;
+    *) uint_value="$tmp_val" ;;
+    esac
+}
+
+read_proc_rss_kb() {
+    rss_kb=0
+
+    case "$1" in
+    "" | *[!0-9]* | 0) return 0 ;;
+    esac
+
+    # The process may exit between the status request and opening /proc.
+    while read -r rss_key rss_value _; do
+        [ "$rss_key" = "VmRSS:" ] || continue
+        case "$rss_value" in
+        "" | *[!0-9]*) ;;
+        *) rss_kb="$rss_value" ;;
+        esac
+        break
+    done 2>/dev/null <"/proc/$1/status"
+    return 0
+}
+
+is_service_running() {
+    svc_json=$(ubus -S call service list '{"name":"justclash"}' 2>/dev/null) || return 1
+    [ -n "$svc_json" ] || return 1
+    json_cleanup
+    json_load "$svc_json" >/dev/null 2>&1 || return 1
+    json_select justclash >/dev/null 2>&1 || return 1
+    json_select instances >/dev/null 2>&1 || return 1
+    svc_instances=""
+    json_get_keys svc_instances || return 1
+    for svc_instance in $svc_instances; do
+        if json_select "$svc_instance" >/dev/null 2>&1; then
+            svc_type=""
+            svc_running=""
+            if json_get_type svc_type running 2>/dev/null && [ "$svc_type" = "boolean" ]; then
+                json_get_var svc_running running
+            fi
+            json_select .. >/dev/null 2>&1 || return 1
+            [ "$svc_running" = "1" ] && return 0
+        fi
+    done
+    return 1
+}
+
+emit_result() {
+    result_code="$1"
+    result_message="$2"
+
+    json_cleanup
+    json_init
+    json_add_int code "$result_code"
+    json_add_string stdout "$result_message"
+    json_dump
+}
+
+emit_status() {
+    status_running=0
+    status_enabled=0
+    status_state="stopped"
+    status_bypassed=0
+    status_uptime=0
+    status_core_uptime=0
+    status_restarts=0
+    status_orch_pid=0
+    status_mihomo_pid=0
+    status_orch_rss=0
+    status_mihomo_rss=0
+    status_last_reload_at=""
+    status_last_reload_error=""
+
+    if [ -S "$CONTROL_SOCKET" ]; then
+        if ctrl_json=$(curl --unix-socket "$CONTROL_SOCKET" -fsS -m 2 http://localhost/status 2>/dev/null) &&
+            [ -n "$ctrl_json" ]; then
+            json_cleanup
+            if json_load "$ctrl_json" >/dev/null 2>&1; then
+                status_running=1
+                tmp_type=""
+                tmp_val=""
+
+                if json_get_type tmp_type state 2>/dev/null && [ "$tmp_type" = "string" ]; then
+                    json_get_var tmp_val state
+                    [ -n "$tmp_val" ] && status_state="$tmp_val" || status_state="running"
+                else
+                    status_state="running"
+                fi
+                if json_get_type tmp_type bypassed 2>/dev/null && [ "$tmp_type" = "boolean" ]; then
+                    json_get_var tmp_val bypassed
+                    [ "$tmp_val" = "1" ] && status_bypassed=1
+                fi
+
+                json_get_uint uptime_seconds
+                status_uptime="$uint_value"
+                json_get_uint core_uptime_seconds
+                status_core_uptime="$uint_value"
+                json_get_uint restarts
+                status_restarts="$uint_value"
+                json_get_uint orchestrator_pid
+                status_orch_pid="$uint_value"
+                json_get_uint mihomo_pid
+                status_mihomo_pid="$uint_value"
+
+                if json_get_type tmp_type last_reload_at 2>/dev/null && [ "$tmp_type" = "string" ]; then
+                    json_get_var status_last_reload_at last_reload_at
+                fi
+                if json_get_type tmp_type last_reload_error 2>/dev/null && [ "$tmp_type" = "string" ]; then
+                    json_get_var status_last_reload_error last_reload_error
+                fi
+
+                read_proc_rss_kb "$status_orch_pid"
+                status_orch_rss="$rss_kb"
+                read_proc_rss_kb "$status_mihomo_pid"
+                status_mihomo_rss="$rss_kb"
+            fi
+        fi
+    fi
+
+    if [ "$status_running" -eq 0 ] && is_service_running; then
+        status_running=1
+        status_state="starting"
+    fi
+
+    # Match rc.common's enabled() check without spawning the init script on every poll.
+    for link in /etc/rc.d/S[0-9][0-9]justclash; do
+        if [ -x "$link" ]; then
+            status_enabled=1
+            break
+        fi
+    done
+
+    json_cleanup
+    json_init
+    json_add_int code 0
+    json_add_boolean running "$status_running"
+    json_add_boolean enabled "$status_enabled"
+    json_add_string state "$status_state"
+    json_add_boolean bypassed "$status_bypassed"
+    json_add_int uptime_seconds "$status_uptime"
+    json_add_int core_uptime_seconds "$status_core_uptime"
+    json_add_int restarts "$status_restarts"
+    json_add_int orchestrator_rss_kb "$status_orch_rss"
+    json_add_int mihomo_rss_kb "$status_mihomo_rss"
+    [ -n "$status_last_reload_at" ] && json_add_string last_reload_at "$status_last_reload_at"
+    [ -n "$status_last_reload_error" ] && json_add_string last_reload_error "$status_last_reload_error"
+    json_dump
+}
+
+emit_versions() {
+    versions_package="$JUSTCLASH_VERSION"
+    if [ -z "$versions_package" ] || [ "$versions_package" = "__COMPILED_""VERSION_VARIABLE__" ]; then
+        versions_package=$(/usr/bin/justclash version package 2>/dev/null)
+    fi
+
+    versions_core=""
+    if [ -S "$MIHOMO_SOCKET" ]; then
+        if ver_json=$(curl --unix-socket "$MIHOMO_SOCKET" -fsS -m 2 http://localhost/version 2>/dev/null) &&
+            [ -n "$ver_json" ]; then
+            json_cleanup
+            if json_load "$ver_json" >/dev/null 2>&1; then
+                ver_type=""
+                if json_get_type ver_type version 2>/dev/null && [ "$ver_type" = "string" ]; then
+                    json_get_var versions_core version
+                fi
+            fi
+        fi
+    fi
+
+    if [ -z "$versions_core" ]; then
+        if [ -x /usr/bin/mihomo ]; then
+            mihomo_ver_line=$(/usr/bin/mihomo -v 2>/dev/null | head -n 1)
+            # Match core.ParseVersionOutput: version is the third whitespace-delimited token.
+            # shellcheck disable=SC2086
+            set -- $mihomo_ver_line
+            versions_core="${3:-N/A}"
+        else
+            versions_core="N/A"
+        fi
+    fi
+
+    json_cleanup
+    json_init
+    json_add_int code 0
+    json_add_string package_version "$versions_package"
+    json_add_string core_version "$versions_core"
+    json_dump
+}
+
+# Require one JSON object; missing/null fields stay empty, not the string "null".
+request_field() {
+    field_name="$1"
+    field_type=""
+    field_val=""
+    trimmed=$(trim_whitespace "$request")
+
+    case "$trimmed" in
+    \{*\}) ;;
+    *) return 1 ;;
+    esac
+
+    json_cleanup
+    json_load "$trimmed" >/dev/null 2>&1 || return 1
+
+    if json_get_type field_type "$field_name" 2>/dev/null; then
+        case "$field_type" in
+        null)
+            return 0
+            ;;
+        string | int | double)
+            json_get_var field_val "$field_name"
+            printf '%s' "$field_val"
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+        esac
+    fi
+
+    return 0
+}
+
+# Require one JSON object containing a boolean field; prints 1 for true or 0 for false.
+request_bool() {
+    bool_name="$1"
+    bool_type=""
+    bool_val=""
+    trimmed=$(trim_whitespace "$request")
+
+    case "$trimmed" in
+    \{*\}) ;;
+    *) return 1 ;;
+    esac
+
+    json_cleanup
+    json_load "$trimmed" >/dev/null 2>&1 || return 1
+
+    json_get_type bool_type "$bool_name" 2>/dev/null || return 1
+    [ "$bool_type" = "boolean" ] || return 1
+    json_get_var bool_val "$bool_name"
+    case "$bool_val" in
+    0 | 1)
+        printf '%s' "$bool_val"
+        return 0
+        ;;
+    *)
+        return 1
+        ;;
+    esac
+}
+
+run_quiet() {
+    run_success_message="$1"
+    run_failure_message="$2"
+
+    shift 2
+    "$@" >/dev/null 2>&1
+    run_code=$?
+
+    if [ "$run_code" -eq 0 ]; then
+        emit_result 0 "$run_success_message"
+    else
+        emit_result "$run_code" "$run_failure_message Exit code: $run_code."
+    fi
+}
+
+run_control_post() {
+    ctrl_path="$1"
+    ctrl_success="$2"
+    ctrl_failure="$3"
+
+    if [ ! -S "$CONTROL_SOCKET" ]; then
+        emit_result 1 "JustClash orchestrator is not running."
+        return
+    fi
+
+    ctrl_resp=$(curl --unix-socket "$CONTROL_SOCKET" -sS -m 45 \
+        -w "${LF}%{http_code}" -X POST "http://localhost${ctrl_path}" 2>&1)
+    ctrl_rc=$?
+    if [ "$ctrl_rc" -ne 0 ]; then
+        emit_result "$ctrl_rc" "$ctrl_failure"
+        return
+    fi
+
+    ctrl_http="${ctrl_resp##*"$LF"}"
+    ctrl_body=$(trim_whitespace "${ctrl_resp%"$LF"*}")
+
+    case "$ctrl_http" in
+    200 | 202 | 204)
+        emit_result 0 "$ctrl_success"
+        ;;
+    *)
+        if [ -n "$ctrl_body" ]; then
+            emit_result 1 "$ctrl_body"
+        else
+            emit_result 1 "$ctrl_failure HTTP $ctrl_http."
+        fi
+        ;;
+    esac
+}
+
+run_control_get() {
+    ctrl_path="$1"
+    ctrl_failure="$2"
+
+    ctrl_resp=$(curl --unix-socket "$CONTROL_SOCKET" -sS -m 15 \
+        -w "${LF}%{http_code}" "http://localhost${ctrl_path}" 2>&1)
+    ctrl_rc=$?
+    if [ "$ctrl_rc" -ne 0 ]; then
+        emit_result "$ctrl_rc" "$ctrl_failure"
+        return
+    fi
+
+    ctrl_http="${ctrl_resp##*"$LF"}"
+    ctrl_body="${ctrl_resp%"$LF"*}"
+
+    case "$ctrl_http" in
+    200)
+        emit_result 0 "$ctrl_body"
+        ;;
+    *)
+        ctrl_err=$(trim_whitespace "$ctrl_body")
+        if [ -n "$ctrl_err" ]; then
+            emit_result 1 "$ctrl_err"
+        else
+            emit_result 1 "$ctrl_failure HTTP $ctrl_http."
+        fi
+        ;;
+    esac
+}
+
+run_safe_check() {
+    check_output=$(/usr/bin/justclash diag full 2>/dev/null)
+    check_code=$?
+
+    if [ "$check_code" -eq 0 ]; then
+        emit_result 0 "$check_output"
+    else
+        emit_result "$check_code" "Diagnostic report failed."
+    fi
+}
+
+run_output() {
+    output_failure_message="$1"
+    shift
+
+    output=$(/usr/bin/justclash "$@" 2>/dev/null)
+    output_code=$?
+
+    if [ "$output_code" -eq 0 ]; then
+        emit_result 0 "$output"
+    else
+        emit_result "$output_code" "$output_failure_message"
+    fi
+}
+
+run_file_output() {
+    file_failure_message="$1"
+    file_path="$2"
+
+    if [ ! -r "$file_path" ]; then
+        emit_result 1 "$file_failure_message"
+        return
+    fi
+
+    file_output=$(cat "$file_path" 2>/dev/null)
+    file_code=$?
+
+    if [ "$file_code" -eq 0 ]; then
+        emit_result 0 "$file_output"
+    else
+        emit_result "$file_code" "$file_failure_message"
+    fi
+}
+
+run_config_request() {
+    config_unsafe="$1"
+    config_target=""
+
+    request=$(cat)
+    if ! config_target=$(request_field target); then
+        emit_result 2 "Invalid configuration request."
+        return
+    fi
+
+    case "${config_target}:${config_unsafe}" in
+    mihomo:0)
+        if [ -S "$CONTROL_SOCKET" ]; then
+            run_control_get "/config/mihomo/redacted" "Failed to fetch the redacted Mihomo config."
+        else
+            run_output "Failed to fetch the redacted Mihomo config." \
+                config show mihomo
+        fi
+        ;;
+    mihomo:1)
+        run_file_output "Failed to fetch the unredacted Mihomo config." "$CONFIG_MIHOMO"
+        ;;
+    service:0)
+        if [ -S "$CONTROL_SOCKET" ]; then
+            run_control_get "/config/service/redacted" "Failed to fetch the redacted service config."
+        else
+            run_output "Failed to fetch the redacted service config." \
+                config show service
+        fi
+        ;;
+    service:1)
+        run_file_output "Failed to fetch the unredacted service config." "$CONFIG_SERVICE"
+        ;;
+    *)
+        emit_result 2 "Invalid configuration target."
+        ;;
+    esac
+}
+
+run_logs() {
+    logs_lines="$1"
+    [ -z "$logs_lines" ] && logs_lines=40
+
+    case "$logs_lines" in
+    *[!0-9]*)
+        emit_result 2 "Invalid service log request."
+        return
+        ;;
+    esac
+
+    if [ "$logs_lines" -eq 0 ]; then
+        emit_result 0 ""
+        return
+    fi
+
+    # Stream directly to avoid buffering all of logread in shell memory; POSIX sh has no pipefail,
+    # so a logread failure degrades to empty output unless tail itself fails.
+    logs_output=$(logread -e justclash 2>/dev/null | tail -n "$logs_lines" 2>/dev/null)
+    logs_code=$?
+    if [ "$logs_code" -eq 0 ]; then
+        emit_result 0 "$logs_output"
+    else
+        emit_result "$logs_code" "Failed to fetch service logs."
+    fi
+}
+
+run_bypass_request() {
+    bypass_enabled=""
+
+    request=$(cat)
+    if ! bypass_enabled=$(request_bool enabled); then
+        emit_result 2 "Invalid bypass request."
+        return
+    fi
+
+    if [ "$bypass_enabled" = "1" ]; then
+        run_control_post "/bypass/on" "Bypass mode enabled." "Failed to enable bypass mode."
+    else
+        run_control_post "/bypass/off" "Bypass mode disabled." "Failed to disable bypass mode."
+    fi
+}
+
+run_backup_request() {
+    if [ -S "$CONTROL_SOCKET" ]; then
+        run_control_post "/backup" "Config backup created." "Failed to create config backup."
+        return
+    fi
+
+    backup_dir=$(uci -q get justclash.settings.config_backup_dir 2>/dev/null)
+    backup_keep=$(uci -q get justclash.settings.config_backup_keep 2>/dev/null)
+    [ -z "$backup_dir" ] && backup_dir="/tmp"
+    case "$backup_keep" in
+    "" | *[!0-9]* | 0) backup_keep=5 ;;
+    esac
+
+    run_quiet "Config backup created." "Failed to create config backup." \
+        /usr/bin/justclash config backup --dir "$backup_dir" --keep "$backup_keep"
+}
+
+run_resources_update() {
+    resource_target=""
+
+    request=$(cat)
+    if ! resource_target=$(request_field target); then
+        emit_result 2 "Invalid resource update request."
+        return
+    fi
+
+    case "$resource_target" in
+    core)
+        run_quiet "Core update completed." "Core update failed." \
+            /usr/bin/justclash resources core update
+        ;;
+    data)
+        if [ -S "$CONTROL_SOCKET" ]; then
+            run_control_post "/data/update" "Service data update started." "Failed to start service data update."
+        else
+            run_quiet "Service data update completed." "Service data update failed." \
+                /usr/bin/justclash resources data update
+        fi
+        ;;
+    *)
+        emit_result 2 "Invalid resource target."
+        ;;
+    esac
+}
+
+case "$1" in
+list)
+    printf '%s\n' '{
+        "status": {},
+        "versions": {},
+        "start": {},
+        "stop": {},
+        "restart": {},
+        "core_restart": {},
+        "reload": {},
+        "repair": {},
+        "bypass": { "enabled": true },
+        "backup": {},
+        "enable": {},
+        "disable": {},
+        "diag": {},
+        "diag_unsafe": {},
+        "config_show_redacted": { "target": "" },
+        "config_show_raw": { "target": "" },
+        "logs": { "lines": 32 },
+        "resources_update": { "target": "" }
+    }'
+    ;;
+call)
+    case "$2" in
+    status)
+        emit_status
+        ;;
+    versions)
+        emit_versions
+        ;;
+    start)
+        run_quiet "Service started." "Failed to start the service." \
+            /etc/init.d/justclash start
+        ;;
+    stop)
+        run_quiet "Service stopped." "Failed to stop the service." \
+            /etc/init.d/justclash stop
+        ;;
+    restart)
+        run_quiet "Service restarted." "Failed to restart the service." \
+            /etc/init.d/justclash restart
+        ;;
+    core_restart)
+        run_control_post "/core/restart" "Mihomo core restarted." "Failed to restart Mihomo core."
+        ;;
+    reload)
+        run_control_post "/reload" "Configuration reloaded." "Failed to reload configuration."
+        ;;
+    repair)
+        run_control_post "/repair" "Network layer repaired." "Failed to repair network layer."
+        ;;
+    bypass)
+        run_bypass_request
+        ;;
+    backup)
+        run_backup_request
+        ;;
+    enable)
+        run_quiet "Service enabled on boot." "Failed to enable the service on boot." \
+            /etc/init.d/justclash enable
+        ;;
+    disable)
+        run_quiet "Service disabled on boot." "Failed to disable the service on boot." \
+            /etc/init.d/justclash disable
+        ;;
+    diag)
+        run_safe_check
+        ;;
+    diag_unsafe)
+        run_output "Diagnostic report failed." \
+            diag full --unsafe
+        ;;
+    config_show_redacted)
+        run_config_request 0
+        ;;
+    config_show_raw)
+        run_config_request 1
+        ;;
+    logs)
+        request=$(cat)
+        if logs_lines=$(request_field lines); then
+            run_logs "$logs_lines"
+        else
+            emit_result 2 "Invalid service log request."
+        fi
+        ;;
+    resources_update)
+        run_resources_update
+        ;;
+    *)
+        exit 1
+        ;;
+    esac
+    ;;
+*)
+    exit 1
+    ;;
+esac
