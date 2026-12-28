@@ -59,3 +59,21 @@ func PortOccupancyBackoffs() []time.Duration {
 		time.Second,
 	}
 }
+
+// RulesetWatcherRetryBackoffs returns the delay schedule for restarting a stopped ruleset watcher.
+func RulesetWatcherRetryBackoffs() []time.Duration {
+	return []time.Duration{
+		time.Second,
+		3 * time.Second,
+		10 * time.Second,
+	}
+}
+
+// NetlinkWatcherRetryBackoffs returns the delay schedule for resubscribing netlink watchers.
+func NetlinkWatcherRetryBackoffs() []time.Duration {
+	return []time.Duration{
+		time.Second,
+		3 * time.Second,
+		10 * time.Second,
+	}
+}
