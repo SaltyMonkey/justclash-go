@@ -32,7 +32,7 @@ const (
 	CoreStopGrace        = 5 * time.Second
 	CoreStopTimeout      = CoreStopGrace + 2*time.Second
 	StopWaitTimeout      = 10 * time.Second
-	CoreHealthInterval   = 30 * time.Second
+	CoreHealthInterval   = time.Minute
 	CoreHealthTimeout    = 3 * time.Second
 	CoreHealthyThreshold = 30 * time.Second // Reset the restart budget after stable uptime.
 
@@ -66,6 +66,11 @@ func RulesetWatcherRetryBackoffs() []time.Duration {
 		time.Second,
 		3 * time.Second,
 		10 * time.Second,
+		30 * time.Second,
+		time.Minute,
+		5 * time.Minute,
+		15 * time.Minute,
+		time.Hour,
 	}
 }
 
@@ -75,5 +80,10 @@ func NetlinkWatcherRetryBackoffs() []time.Duration {
 		time.Second,
 		3 * time.Second,
 		10 * time.Second,
+		30 * time.Second,
+		time.Minute,
+		5 * time.Minute,
+		15 * time.Minute,
+		time.Hour,
 	}
 }
