@@ -1,3 +1,23 @@
+## [1.0.0_rc2] - 2026-12-28
+
+Reliability and supervision update over `1.0.0_rc1`. Fully compatible with `1.0.0_rc1` configurations — no config migration is required.
+
+### Added
+- **Sudoku v2 (`tsudoku://`) URI support**: Added support for `tsudoku://` links and Sudoku v2 `sudoku://` links (including links with host taken from `httpht`, `udp`, `padding-rate`, `conns`, and `low-entropy` options, plus warnings when unsupported path prefixes are stripped for Mihomo `v1.19.36`). LuCI now accepts `tsudoku://` and hostless `sudoku://`/`tsudoku://` links on import.
+- **Expanded conflict warnings in preflight checks**: Added `aether`, `podkop`, `tachyon`, `forkop`, `passwall2`, `sing-box`, `nikki`, and `netshift` to the list of detected conflicting services (non-blocking warnings).
+- **Automatic retry backoff for background recovery and checks**: Added staged retry delays for initial port-occupancy checks (`250 ms` → `500 ms` → `1 s`), Mihomo restarts (`1 s` → `3 s` → `10 s`), ruleset/IP/interface watchers (`1 s` → `3 s` → `10 s` → `30 s` → `1 m` → `5 m` → `15 m` → `1 h`), and LuCI live-stream reconnects (`1 s` → `2 s` → `5 s` → `10 s`, resetting once connected).
+
+### Changed
+- **More resilient Mihomo supervision**: Health checks no longer block the main service loop, manual restarts and config reloads reset the restart retry budget and health check timer, and startup port checks fail faster when a port is already occupied.
+- **LuCI `Routing` layout**: Widened the `Rules` summary column from `18%` to `24%` across routing tables for better readability.
+- **Documentation & version bump**: Updated `README.md`, `README.ru.md`, and `docs/getting-started.md` with prerelease installation (`--version`) and `/tmp/service.sh` fallback instructions, BusyBox `ash` compatibility notes, and recovery behavior summaries. Bumped package version and doc examples to `1.0.0_rc2`.
+
+### Fixed
+- **Unlimited restarts on a hung Mihomo API socket**: Previously, a core that hung from startup could repeatedly reset its restart counter and loop forever instead of stopping at the retry limit. Now, a hung core only resets the restart budget if it previously answered a health check during that run.
+- **Silent stops in IP and interface watchers**: Watchers now log errors, automatically resubscribe with backoff after netlink interruptions, and immediately re-check current state.
+- **Ruleset watcher recovery**: Live ruleset file watching now automatically restarts with backoff after unexpected errors and resyncs active ruleset files, including when the working directory changes during backoff.
+- **Stability & test reliability**: Expanded automated test coverage across URI parsing, preflight checks, watchers, and core recovery, and fixed flaky test checks.
+
 ## [1.0.0_rc1] - 2026-12-27
 
 First release candidate of **JustClash Go** — a complete rewrite of the legacy shell-based **`justclash-owrt` (`0.160.0_rc1`)** into a static, zero-CGO Go orchestrator and CLI (`207` Go files / `35,614` lines, including `67` test files / `11,270` lines), while shrinking the shell footprint from `53` scripts (`10,733` lines) to `4` OpenWrt integration scripts (`2,186` lines: `service.sh`, `init.d/justclash`, `99-justclash`, `rpcd/justclash`). Moving execution from fork-heavy shell pipelines to a single in-process Go binary with cached config reuse, `encoding/json/v2` streaming, and `ubus`-native `rpcd` makes startup, reloads, diagnostics, and status polling dramatically faster (orders-of-magnitude fewer subprocess spawns on OpenWrt routers).

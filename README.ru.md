@@ -63,13 +63,13 @@ JustClash связывает нативную систему конфигура�
 | Раздел | Функция | Подробности |
 | :--- | :--- | :--- |
 | **Ядро и цикл работы** | Статический Go-оркестратор | Единый статический бинарник (`CGO_ENABLED=0`) под управлением `procd`, с живым reload/repair и Unix-сокетом (`/tmp/justclash/control.sock`) |
-| | Проверки и восстановление | Preflight-проверки (backoff проверки портов: `250 мс` → `500 мс` → `1 с`), ожидание WAN, отложенный запуск и неблокирующий контроль Mihomo раз в `30 с`. В режиме `procd` при серии сбоев выполняет до 3 автоперезапусков (`1 с`, `3 с`, затем `10 с`), сбрасывая счётчик после 30 с работы при падениях, после успешного ответа `GET /version` при зависании сокета либо при ручном рестарте/перезагрузке конфига |
+| | Проверки и восстановление | Предварительные проверки, ожидание WAN, отложенный запуск и контроль работы Mihomo с автоматическими повторами и до 3 перезапусков в режиме `procd` (`1 с`, `3 с`, `10 с`), со сбросом после стабильной работы или ручного перезапуска |
 | | Откат и очистка | При ошибке применения сети или остановке удаляет правила `nftables`/маршрутизации JustClash и возвращает прежние настройки `dnsmasq` (после этого трафик может идти в обход прокси) |
 | **Трафик и DNS** | Выборочный `nftables` (`fw4`) | TProxy + policy routing для Fake-IP, указанных адресов/источников, клиентских интерфейсов, исключений, правил DoH/DoT/DoQ/QUIC/NTP (`doh.json`) и живого обновления `ipcidr/text` rulesets через `fsnotify` |
 | | Управляемый `dnsmasq` | Атомарная UCI-настройка пересылки с бэкапом/восстановлением при остановке и защитой от внешних правок |
 | | DNS в Mihomo | Fake-IP, статические `hosts`, списки upstream-серверов, `nameserver_policy` и опциональный импорт `/etc/hosts` |
 | **Маршрутизация** | Гибкие outbounds и правила | URI-ссылки, JSON-outbounds, цепочки прокси, `direct://` fwmark handoff, HTTP proxy-провайдеры, локальные и удалённые rule-провайдеры/rulesets, списки блокировки и geodata |
-| **Веб и CLI** | Нативный LuCI | 13 CSR-страниц (Status с live-графиками, Nodes, Connections, Rules, Rule providers, Routing, Rulesets, DNS, Proxy, Inbounds, Service, Service logs, Realtime logs) плюс виджет в `Status → Overview`; переподключение WebSocket с backoff (`1 с` → `2 с` → `5 с` → `10 с`) |
+| **Веб и CLI** | Нативный LuCI | 13 CSR-страниц (Status с live-графиками, Nodes, Connections, Rules, Rule providers, Routing, Rulesets, DNS, Proxy, Inbounds, Service, Service logs, Realtime logs), виджет в `Status → Overview` и автоматическое переподключение live-потоков |
 | | Headless CLI и `ubus` | LuCI не обязателен; скриптовый CLI для outbounds, inbounds, правил и live-управления, плюс UCI, `/etc/init.d/justclash` и `ubus` (`justclash`) |
 | **Эксплуатация** | Расписание, бэкапы и ресурсы | Синхронизация `cron` (`justclash schedule`), `backup`/`restore` с валидацией JSON и откатом, обновление ядра и каталогов с потоковой проверкой SHA-256 |
 | | Диагностика и просмотр | Отчёты `diag` с редактированием чувствительной топологии, потоковый redacted-просмотр конфига с сохранением порядка ключей, проверки сокетов/портов/nftables/маршрутов, системные и live-логи |
@@ -146,7 +146,7 @@ flowchart LR
     Core --> Providers["Proxy- и rule-провайдеры"]
 ```
 
-Оркестратор управляет всем циклом работы: валидация конфигурации, preflight-проверки, генерация `/tmp/justclash/config.json`, синхронизация cron (`justclash schedule`), управление состоянием firewall/routing/DNS, watcher'ы ruleset (`fsnotify`), IP контроллера (`netlink`) и состояния интерфейсов (`netlink`) с автоперезапуском/переподпиской по backoff (`1 с` → `1 ч`) и повторной синхронизацией, контроль процесса Mihomo, управление через Unix-сокеты и корректная очистка при остановке. Подробнее: [Architecture & Lifecycle (EN)](docs/architecture.md), [Sockets (EN)](docs/headless/sockets.md) и [Automation (EN)](docs/headless/automation.md).
+Оркестратор управляет всем циклом работы: валидация конфигурации, preflight-проверки, генерация `/tmp/justclash/config.json`, синхронизация cron (`justclash schedule`), управление состоянием firewall/routing/DNS, самовосстанавливающиеся watcher'ы ruleset (`fsnotify`), IP контроллера (`netlink`) и состояния интерфейсов (`netlink`), контроль процесса Mihomo, управление через Unix-сокеты и корректная очистка при остановке. Подробнее: [Architecture & Lifecycle (EN)](docs/architecture.md), [Sockets (EN)](docs/headless/sockets.md) и [Automation (EN)](docs/headless/automation.md).
 
 ## Скриншоты
 
