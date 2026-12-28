@@ -13,6 +13,7 @@
 "require tools.widgets as widgets";
 
 const JSON_OBJECT_ROWS = 10;
+const RULES_SUMMARY_WIDTH = "24%";
 
 // CIDR checks need a boolean result, not a DOM field to decorate.
 const cidrValidator = validation.create(null, "cidr", false);
@@ -729,7 +730,7 @@ return view.extend({
             return common.validateSimpleName(value);
         };
 
-        addRulesSummaryColumn(s, tabname, outboundRulesSpec, rulesetsById, "18%");
+        addRulesSummaryColumn(s, tabname, outboundRulesSpec, rulesetsById, RULES_SUMMARY_WIDTH);
 
         o = s.taboption(tabname, form.ListValue, "mode", _("Mode:"));
         o.description = _("Choose whether this proxy is defined as a URL or a JSON object.");
@@ -945,7 +946,7 @@ return view.extend({
             return common.validateSimpleName(value);
         };
 
-        addRulesSummaryColumn(s2, tabname, outboundRulesSpec, rulesetsById, "18%");
+        addRulesSummaryColumn(s2, tabname, outboundRulesSpec, rulesetsById, RULES_SUMMARY_WIDTH);
 
         o = s2.taboption(tabname, form.ListValue, "strategy", _("Group strategy:"));
         common.defaultProxyGroupsBalanceModeStrategies.forEach(item => {
@@ -1237,7 +1238,7 @@ return view.extend({
             geoip: "enabled_geoip_blocklist",
             domains: "additional_domain_blockroute",
             destIP: "additional_destip_blockroute"
-        }, blockRulesetsById, "18%");
+        }, blockRulesetsById, RULES_SUMMARY_WIDTH);
 
         o = s4.taboption(tabname, form.ListValue, "proxy", _("Download through:"));
         o.description = _("Choose which proxy or group should be used when downloading these lists from the internet.");
@@ -1342,7 +1343,7 @@ return view.extend({
             geoip: "enabled_geoip_list",
             domains: "additional_domain_direct",
             destIP: "additional_destip_direct"
-        }, rulesetsById, "18%");
+        }, rulesetsById, RULES_SUMMARY_WIDTH);
 
         o = direct.taboption(tabname, form.ListValue, "proxy", _("Download through:"));
         o.description = _("Choose which proxy or group should be used when downloading these lists from the internet.");
