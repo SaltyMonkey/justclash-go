@@ -105,6 +105,7 @@ return baseclass.extend({
     createWebSocket({ path, token, searchParams, onMessage, onOpen, onClose, containerCheck }) {
         let ws = null;
         let reconnectTimer = null;
+        let reconnectAttempt = 0;
         let disposed = false;
 
         const clearReconnectTimer = () => {
@@ -120,11 +121,15 @@ return baseclass.extend({
             if (disposed)
                 return;
 
+            const backoffs = common.wsReconnectBackoffs;
+            const delay = backoffs[Math.min(reconnectAttempt, backoffs.length - 1)];
+            reconnectAttempt++;
+
             reconnectTimer = setTimeout(() => {
                 reconnectTimer = null;
                 if (!disposed && containerCheck())
                     connect();
-            }, common.defaultTimeoutForWSReconnect);
+            }, delay);
         };
 
         const connect = () => {
@@ -134,6 +139,7 @@ return baseclass.extend({
             ws = new WebSocket(this.getWsUrl(path, token, searchParams));
 
             ws.onopen = () => {
+                reconnectAttempt = 0;
                 console.log(`[WS ${path}] Connected`);
                 if (onOpen)
                     onOpen();

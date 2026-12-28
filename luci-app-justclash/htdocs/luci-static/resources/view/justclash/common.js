@@ -245,7 +245,7 @@ return baseclass.extend({
 
     // Shared timing values
     notificationTimeout: 3000,
-    defaultTimeoutForWSReconnect: 10000,
+    wsReconnectBackoffs: [1000, 2000, 5000, 10000],
     minimalRuleSetUpdateInterval: 21600,
 
     // Common option sets
