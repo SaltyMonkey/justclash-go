@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -34,11 +33,10 @@ type Orchestrator struct {
 	events  eventHistory
 
 	mu              sync.Mutex
-	coreProc        *process.Running
-	coreStartedAt   time.Time
-	coreHealthy     bool // true once CheckHealth succeeds for the current coreStartedAt
-	coreLogWriter   io.WriteCloser
-	coreLogDone     <-chan struct{}
+	nextCoreGen     uint64
+	core            *coreInstance
+	coreRestarts    int
+	healthResetCh   chan struct{}
 	ctrlWatcher     *controllerIPWatcher
 	ctrlWatchCancel context.CancelFunc
 	linkWatcher     *interfaceLinkWatcher
@@ -81,7 +79,12 @@ func New(opts Options) *Orchestrator {
 	if log == nil {
 		log = logging.NewDefaultForContext(constants.ProgName, opts.Procd, policy.MaxMihomoLogLineBytes)
 	}
-	return &Orchestrator{opts: opts, log: log, network: network.New(log)}
+	return &Orchestrator{
+		opts:          opts,
+		log:           log,
+		network:       network.New(log),
+		healthResetCh: make(chan struct{}, 1),
+	}
 }
 
 // requestStop can run with o.mu held. Run owns cleanup after the lock is released.
@@ -211,12 +214,13 @@ func (o *Orchestrator) runLoop(runCtx context.Context) error {
 	defer signal.Stop(hupCh)
 
 	maxAttempts := o.opts.coreRestartAttempts()
-	restarts := 0
 
 	var (
 		healthFailures int
-		lastCoreStart  time.Time
+		lastCoreGen    uint64
+		probeInFlight  bool
 	)
+	healthCh := make(chan coreHealthResult, 1)
 	healthTicker := time.NewTicker(policy.CoreHealthInterval)
 	defer healthTicker.Stop()
 
@@ -246,62 +250,67 @@ func (o *Orchestrator) runLoop(runCtx context.Context) error {
 				}
 			}
 			o.mu.Unlock()
+		case <-o.healthResetCh:
+			healthFailures = 0
+			healthTicker.Reset(policy.CoreHealthInterval)
 		case <-healthTicker.C:
-			o.mu.Lock()
-			startedAt := o.coreStartedAt
-			hasSpec := o.currentCoreSpec != nil
-			o.mu.Unlock()
-			if !hasSpec || o.stopRequested.Load() {
+			if probeInFlight {
 				continue
 			}
-			if !startedAt.Equal(lastCoreStart) {
-				healthFailures = 0
-				lastCoreStart = startedAt
+			o.mu.Lock()
+			hasSpec := o.currentCoreSpec != nil
+			var gen uint64
+			var startedAt time.Time
+			if o.core != nil {
+				gen = o.core.gen
+				startedAt = o.core.startedAt
+			}
+			o.mu.Unlock()
+			if !hasSpec || gen == 0 || o.stopRequested.Load() {
+				continue
 			}
 			if time.Since(startedAt) < policy.CoreHealthInterval {
 				continue
 			}
-			if err := core.CheckHealth(runCtx, o.opts.CoreUnixSocketPath, policy.CoreHealthTimeout); err != nil {
-				if runCtx.Err() != nil || o.stopRequested.Load() {
-					continue
+			probeInFlight = true
+			sockPath := o.opts.CoreUnixSocketPath
+			go func() {
+				err := core.CheckHealth(runCtx, sockPath, policy.CoreHealthTimeout)
+				healthCh <- coreHealthResult{gen: gen, err: err}
+			}()
+		case res := <-healthCh:
+			probeInFlight = false
+			if runCtx.Err() != nil || o.stopRequested.Load() {
+				continue
+			}
+			o.mu.Lock()
+			var startedAt time.Time
+			stale := o.core == nil || o.core.gen != res.gen || o.currentCoreSpec == nil
+			if !stale {
+				startedAt = o.core.startedAt
+				if res.err == nil {
+					o.core.healthy = true
 				}
-				o.mu.Lock()
-				stale := !o.coreStartedAt.Equal(startedAt) || o.currentCoreSpec == nil
-				o.mu.Unlock()
-				if stale {
-					healthFailures = 0
-					continue
-				}
+			}
+			o.mu.Unlock()
+			if stale {
+				continue
+			}
+			if res.gen != lastCoreGen {
+				healthFailures = 0
+				lastCoreGen = res.gen
+			}
+			if res.err != nil {
 				healthFailures++
-				o.log.Warnf("Mihomo health check failed (%d/%d): %v", healthFailures, policy.CoreHealthMaxFailures, err)
+				o.log.Warnf("Mihomo health check failed (%d/%d): %v", healthFailures, policy.CoreHealthMaxFailures, res.err)
 				if healthFailures < policy.CoreHealthMaxFailures {
 					continue
 				}
 				healthFailures = 0
-				o.mu.Lock()
-				stale = !o.coreStartedAt.Equal(startedAt) || o.currentCoreSpec == nil
-				if !stale {
-					o.stopCoreLocked(context.Background())
-				}
-				o.mu.Unlock()
-				if stale {
-					continue
-				}
-				keepRunning, recErr := o.recoverCore(runCtx, startedAt, eventCoreUnresponsive, &restarts, maxAttempts)
+				keepRunning, recErr := o.recoverCore(runCtx, res.gen, startedAt, eventCoreUnresponsive, maxAttempts)
 				if !keepRunning {
 					return recErr
 				}
-				healthTicker.Reset(policy.CoreHealthInterval)
-				continue
-			}
-			o.mu.Lock()
-			stale := !o.coreStartedAt.Equal(startedAt) || o.currentCoreSpec == nil
-			if !stale {
-				o.coreHealthy = true
-			}
-			o.mu.Unlock()
-			if stale {
-				healthFailures = 0
 				continue
 			}
 			if healthFailures > 0 {
@@ -310,19 +319,18 @@ func (o *Orchestrator) runLoop(runCtx context.Context) error {
 			}
 		case <-coreDone:
 			o.mu.Lock()
-			if o.coreDoneLocked() != coreDone {
+			if o.core == nil || o.coreDoneLocked() != coreDone {
 				o.mu.Unlock()
 				continue
 			}
-			startedAt := o.coreStartedAt
+			gen := o.core.gen
+			startedAt := o.core.startedAt
 			o.mu.Unlock()
 
-			keepRunning, recErr := o.recoverCore(runCtx, startedAt, eventCoreExited, &restarts, maxAttempts)
+			keepRunning, recErr := o.recoverCore(runCtx, gen, startedAt, eventCoreExited, maxAttempts)
 			if !keepRunning {
 				return recErr
 			}
-			healthFailures = 0
-			healthTicker.Reset(policy.CoreHealthInterval)
 		}
 	}
 }

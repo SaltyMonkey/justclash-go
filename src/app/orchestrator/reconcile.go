@@ -543,19 +543,28 @@ func (o *Orchestrator) reconcileConfigLocked(ctx context.Context, in *reconcileI
 }
 
 func (o *Orchestrator) reconcileCoreLocked(ctx context.Context, prevState *workdir.State, snap *runtimeSnapshot, configReused, isInitial bool, timer *reconcileTimer) error {
-	restart := isInitial || o.coreProc == nil || prevState == nil || prevState.Layers.CoreProcess != snap.layers.CoreProcess
+	restart := isInitial || o.core == nil || prevState == nil || prevState.Layers.CoreProcess != snap.layers.CoreProcess
 	if !restart && configReused {
 		return nil
 	}
 	timer.next("core_ms")
 	if restart {
-		return o.restartCoreLocked(ctx, snap.coreSpec)
+		if err := o.restartCoreLocked(ctx, snap.coreSpec); err != nil {
+			return err
+		}
+		o.coreRestarts = 0
+		return nil
 	}
 	if err := core.ReloadViaUnixSocket(ctx, o.opts.CoreUnixSocketPath, o.opts.OutputConfigPath); err != nil {
 		o.log.Warnf("Unix socket reload failed (%v); restarting mihomo", err)
-		return o.restartCoreLocked(ctx, snap.coreSpec)
+		if err := o.restartCoreLocked(ctx, snap.coreSpec); err != nil {
+			return err
+		}
+		o.coreRestarts = 0
+		return nil
 	}
 	o.log.Info("Mihomo configuration hot-reloaded via unix socket")
+	o.coreRestarts = 0
 	return nil
 }
 

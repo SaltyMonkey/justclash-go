@@ -23,7 +23,7 @@ import (
 func writeSleepScript(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "fake-mihomo.sh")
-	body := "#!/bin/sh\nsleep 30\n"
+	body := "#!/bin/sh\nexec sleep 30\n"
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,8 @@ func TestRecoverCoreSupersededLimitResetAndStartFailure(t *testing.T) {
 			OutputConfigPath:   filepath.Join(dir, "config.json"),
 			CoreUnixSocketPath: filepath.Join(dir, "mihomo.sock"),
 		},
-		log: logging.New(logging.Options{Procd: true}),
+		log:           logging.New(logging.Options{Procd: true}),
+		healthResetCh: make(chan struct{}, 1),
 	}
 	o.initStatus()
 	o.currentCoreSpec = &coreProcessSpec{CorePath: fakeCore, GOGC: 50}
@@ -55,18 +56,18 @@ func TestRecoverCoreSupersededLimitResetAndStartFailure(t *testing.T) {
 
 	// Case 1: superseded start does not consume a retry or stop the orchestrator.
 	oldStart := time.Now().Add(-5 * time.Second)
-	o.coreStartedAt = time.Now()
-	restarts := 1
-	keep, err := o.recoverCore(ctx, oldStart, eventCoreExited, &restarts, 2)
-	if !keep || err != nil || restarts != 1 {
-		t.Fatalf("superseded recoverCore = (%t, %v), restarts=%d", keep, err, restarts)
+	o.nextCoreGen = 2
+	o.coreRestarts = 1
+	keep, err := o.recoverCore(ctx, 1, oldStart, eventCoreExited, 2)
+	if !keep || err != nil || o.coreRestarts != 1 {
+		t.Fatalf("superseded recoverCore = (%t, %v), restarts=%d", keep, err, o.coreRestarts)
 	}
 
 	// Case 2: reaching maxAttempts stops with core_restart_limit.
 	nowStart := time.Now()
-	o.coreStartedAt = nowStart
-	restarts = 2
-	keep, err = o.recoverCore(ctx, nowStart, eventCoreExited, &restarts, 3)
+	o.nextCoreGen = 2
+	o.coreRestarts = 2
+	keep, err = o.recoverCore(ctx, 2, nowStart, eventCoreExited, 3)
 	var exitErr *exitError
 	if keep || !errors.As(err, &exitErr) || exitErr.reason != "core_restart_limit" {
 		t.Fatalf("limit recoverCore = (%t, %v), want core_restart_limit", keep, err)
@@ -78,12 +79,15 @@ func TestRecoverCoreSupersededLimitResetAndStartFailure(t *testing.T) {
 	// Case 3a: unresponsive core that never passed CheckHealth does not reset even after CoreHealthyThreshold.
 	o.setStatusState("running")
 	unhealthyStart := time.Now().Add(-policy.CoreHealthyThreshold - time.Second)
-	o.coreStartedAt = unhealthyStart
-	o.coreHealthy = false
-	restarts = 2
-	keep, err = o.recoverCore(ctx, unhealthyStart, eventCoreUnresponsive, &restarts, 3)
+	o.nextCoreGen = 3
+	o.core = &coreInstance{gen: 3, startedAt: unhealthyStart, healthy: false}
+	o.coreRestarts = 2
+	keep, err = o.recoverCore(ctx, 3, unhealthyStart, eventCoreUnresponsive, 3)
 	if keep || !errors.As(err, &exitErr) || exitErr.reason != "core_restart_limit" {
 		t.Fatalf("unhealthy unresponsive recoverCore = (%t, %v), want core_restart_limit", keep, err)
+	}
+	if o.core != nil {
+		t.Fatal("expected hung core instance to be cleared by stopCoreLocked")
 	}
 	if o.statusSnapshot().State != "stopping" {
 		t.Fatalf("expected stopping state for unhealthy unresponsive limit, got %q", o.statusSnapshot().State)
@@ -92,27 +96,46 @@ func TestRecoverCoreSupersededLimitResetAndStartFailure(t *testing.T) {
 	// Case 3b: unresponsive core that previously passed CheckHealth resets attempt counter to 1 and restarts.
 	o.setStatusState("running")
 	healthyStart := time.Now().Add(-policy.CoreHealthyThreshold - time.Second)
-	o.coreStartedAt = healthyStart
-	o.coreHealthy = true
-	restarts = 2
+	o.nextCoreGen = 4
+	o.core = &coreInstance{gen: 4, startedAt: healthyStart, healthy: true}
+	o.coreRestarts = 2
 	begin := time.Now()
-	keep, err = o.recoverCore(ctx, healthyStart, eventCoreUnresponsive, &restarts, 3)
+	keep, err = o.recoverCore(ctx, 4, healthyStart, eventCoreUnresponsive, 3)
 	elapsed := time.Since(begin)
-	if !keep || err != nil || restarts != 1 {
-		t.Fatalf("healthy reset recoverCore = (%t, %v), restarts=%d, want (true, nil, 1)", keep, err, restarts)
+	if !keep || err != nil || o.coreRestarts != 1 {
+		t.Fatalf("healthy reset recoverCore = (%t, %v), restarts=%d, want (true, nil, 1)", keep, err, o.coreRestarts)
 	}
 	if elapsed < 900*time.Millisecond {
 		t.Fatalf("expected ~1s backoff delay on reset attempt 1, got %s", elapsed)
 	}
-	if o.statusSnapshot().Restarts != 1 || o.coreProc == nil || o.coreHealthy {
-		t.Fatalf("expected restarted unhealthy process and status.Restarts=1, got status=%+v proc=%v healthy=%t", o.statusSnapshot(), o.coreProc, o.coreHealthy)
+	if o.statusSnapshot().Restarts != 1 || o.core == nil || o.core.gen != 5 || o.core.healthy {
+		t.Fatalf("expected restarted unhealthy core gen=5 and status.Restarts=1, got status=%+v core=%+v", o.statusSnapshot(), o.core)
+	}
+	select {
+	case <-o.healthResetCh:
+	default:
+		t.Fatal("expected restartCoreLocked to signal healthResetCh")
+	}
+
+	// Case 3c: manual restart resets coreRestarts budget and signals healthResetCh.
+	o.mu.Lock()
+	err = o.restartCurrentCoreLocked(ctx)
+	o.mu.Unlock()
+	if err != nil || o.coreRestarts != 0 || o.core == nil || o.core.gen != 6 {
+		t.Fatalf("manual restart = (%v), restarts=%d core=%+v", err, o.coreRestarts, o.core)
+	}
+	select {
+	case <-o.healthResetCh:
+	default:
+		t.Fatal("expected restartCurrentCoreLocked to signal healthResetCh")
 	}
 
 	// Case 4: failure to launch core exits immediately with core_start_failure.
 	o.opts.CorePath = filepath.Join(dir, "missing-mihomo")
-	startStamp := o.coreStartedAt
-	restarts = 0
-	keep, err = o.recoverCore(ctx, startStamp, eventCoreExited, &restarts, 3)
+	failedGen := o.core.gen
+	startStamp := o.core.startedAt
+	o.coreRestarts = 0
+	keep, err = o.recoverCore(ctx, failedGen, startStamp, eventCoreExited, 3)
 	if keep || !errors.As(err, &exitErr) || exitErr.reason != "core_start_failure" {
 		t.Fatalf("start failure recoverCore = (%t, %v), want core_start_failure", keep, err)
 	}

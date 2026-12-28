@@ -4,12 +4,27 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"time"
 
 	"github.com/SaltyMonkey/justclash-go/src/app/constants/policy"
 	process "github.com/SaltyMonkey/justclash-go/src/internal/process"
 )
+
+type coreInstance struct {
+	gen       uint64
+	proc      *process.Running
+	startedAt time.Time
+	healthy   bool
+	logWriter io.WriteCloser
+	logDone   <-chan struct{}
+}
+
+type coreHealthResult struct {
+	gen uint64
+	err error
+}
 
 func retryBackoff(failureCount int) time.Duration {
 	backoffs := policy.CoreRetryBackoffs()
@@ -27,9 +42,9 @@ func retryBackoff(failureCount int) time.Duration {
 // start supersedes recovery without consuming a retry. The caller handles shutdown.
 func (o *Orchestrator) recoverCore(
 	ctx context.Context,
+	failedGen uint64,
 	startedAt time.Time,
 	failure EventType,
-	restarts *int,
 	maxAttempts int,
 ) (bool, error) {
 	recoveryStart := time.Now()
@@ -38,21 +53,23 @@ func (o *Orchestrator) recoverCore(
 	if failure == eventCoreUnresponsive {
 		reason = "became unresponsive"
 	}
+
 	o.mu.Lock()
 	if ctx.Err() != nil || o.stopRequested.Load() {
 		o.setStatusState("stopping")
 		o.mu.Unlock()
 		return false, stopCause(ctx)
 	}
-	if !o.coreStartedAt.Equal(startedAt) {
+	if o.nextCoreGen != failedGen {
 		o.mu.Unlock()
 		return true, nil
 	}
-	attempt := *restarts + 1
 	shouldReset := uptime >= policy.CoreHealthyThreshold
 	if failure == eventCoreUnresponsive {
-		shouldReset = o.coreHealthy
+		shouldReset = o.core != nil && o.core.healthy
+		o.stopCoreLocked(context.Background())
 	}
+	attempt := o.coreRestarts + 1
 	if shouldReset {
 		attempt = 1
 	}
@@ -92,7 +109,7 @@ func (o *Orchestrator) recoverCore(
 		o.setStatusState("stopping")
 		return false, stopCause(ctx)
 	}
-	if !o.coreStartedAt.Equal(startedAt) {
+	if o.nextCoreGen != failedGen {
 		o.recordEvent(Event{Type: eventCoreRecoveryCancelled, Attempt: attempt, Reason: "core_replaced"})
 		return true, nil
 	}
@@ -101,7 +118,7 @@ func (o *Orchestrator) recoverCore(
 		o.setStatusState("stopping")
 		return false, errors.New("no active mihomo core spec")
 	}
-	*restarts = attempt
+	o.coreRestarts = attempt
 	o.recordCoreRestart()
 	if restartErr := o.restartCoreLocked(ctx, *o.currentCoreSpec); restartErr != nil {
 		// Backoff covers failures of a running core. If we cannot start a new
@@ -116,17 +133,31 @@ func (o *Orchestrator) recoverCore(
 }
 
 func (o *Orchestrator) coreDoneLocked() <-chan struct{} {
-	if o.coreProc == nil {
+	if o.core == nil || o.core.proc == nil {
 		return nil
 	}
-	return o.coreProc.Done()
+	return o.core.proc.Done()
+}
+
+func (o *Orchestrator) signalHealthReset() {
+	if o.healthResetCh == nil {
+		return
+	}
+	select {
+	case o.healthResetCh <- struct{}{}:
+	default:
+	}
 }
 
 func (o *Orchestrator) restartCurrentCoreLocked(ctx context.Context) error {
 	if o.currentCoreSpec == nil {
 		return errors.New("no active mihomo core spec")
 	}
-	return o.restartCoreLocked(ctx, *o.currentCoreSpec)
+	if err := o.restartCoreLocked(ctx, *o.currentCoreSpec); err != nil {
+		return err
+	}
+	o.coreRestarts = 0
+	return nil
 }
 
 func (o *Orchestrator) restartCoreLocked(ctx context.Context, spec coreProcessSpec) error {
@@ -148,34 +179,40 @@ func (o *Orchestrator) restartCoreLocked(ctx context.Context, spec coreProcessSp
 		<-logDone
 		return &exitError{reason: "core_start_failure", err: fmt.Errorf("start mihomo: %w", err)}
 	}
-	o.coreProc = proc
-	o.coreStartedAt = time.Now()
-	o.coreHealthy = false
-	o.coreLogWriter = logWriter
-	o.coreLogDone = logDone
+	o.nextCoreGen++
+	o.core = &coreInstance{
+		gen:       o.nextCoreGen,
+		proc:      proc,
+		startedAt: time.Now(),
+		logWriter: logWriter,
+		logDone:   logDone,
+	}
 	o.setStatusMihomoPID(proc.PID())
+	o.signalHealthReset()
 	o.recordEvent(Event{Type: eventCoreStarted})
 	o.log.Infof("Started mihomo (PID %d)", proc.PID())
 	return nil
 }
 
 func (o *Orchestrator) stopCoreLocked(ctx context.Context) {
-	if o.coreProc != nil {
+	inst := o.core
+	o.core = nil
+	o.setStatusMihomoPID(0)
+	if inst == nil {
+		return
+	}
+	if inst.proc != nil {
 		stopCtx, cancel := context.WithTimeout(ctx, policy.CoreStopTimeout)
 		// Known risk, expected to be very rare: Stop can fail before Done closes.
 		// We still drop the process handle, so a restart could overlap the old core.
 		// If observed, require confirmed exit before starting another instance.
-		_ = o.coreProc.Stop(stopCtx, policy.CoreStopGrace)
+		_ = inst.proc.Stop(stopCtx, policy.CoreStopGrace)
 		cancel()
-		o.coreProc = nil
 	}
-	o.setStatusMihomoPID(0)
-	if o.coreLogWriter != nil {
-		_ = o.coreLogWriter.Close()
-		if o.coreLogDone != nil {
-			<-o.coreLogDone
+	if inst.logWriter != nil {
+		_ = inst.logWriter.Close()
+		if inst.logDone != nil {
+			<-inst.logDone
 		}
-		o.coreLogWriter = nil
-		o.coreLogDone = nil
 	}
 }

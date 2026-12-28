@@ -18,7 +18,7 @@ func TestRecoverCoreDuringBackoff(t *testing.T) {
 		keepRunning bool
 		wantErr     bool
 	}{
-		{"new start", func(o *Orchestrator) { o.coreStartedAt = time.Now() }, true, false},
+		{"new start", func(o *Orchestrator) { o.nextCoreGen++ }, true, false},
 		{"spec removed", func(o *Orchestrator) { o.currentCoreSpec = nil }, false, true},
 		{"stop requested", func(o *Orchestrator) { o.requestStop(nil) }, false, false},
 		{"network failure", func(o *Orchestrator) { o.requestStop(networkErr) }, false, true},
@@ -31,15 +31,15 @@ func TestRecoverCoreDuringBackoff(t *testing.T) {
 				o := &Orchestrator{
 					cancelRun:       cancel,
 					log:             logging.New(logging.Options{Procd: true}),
-					coreStartedAt:   startedAt,
+					nextCoreGen:     1,
+					coreRestarts:    1,
 					currentCoreSpec: &coreProcessSpec{},
 				}
 				o.setStatusState("running")
-				restarts := 1
 				var keepRunning bool
 				var err error
 				go func() {
-					keepRunning, err = o.recoverCore(ctx, startedAt, eventCoreExited, &restarts, 4)
+					keepRunning, err = o.recoverCore(ctx, 1, startedAt, eventCoreExited, 4)
 				}()
 				synctest.Wait()
 				if !o.mu.TryLock() {
@@ -67,8 +67,8 @@ func TestRecoverCoreDuringBackoff(t *testing.T) {
 					t.Fatal("missing superseded recovery event")
 				}
 				status := o.statusSnapshot()
-				if restarts != 1 || status.Restarts != 0 {
-					t.Fatalf("skipped recovery consumed a retry: attempts=%d, restarts=%d", restarts, status.Restarts)
+				if o.coreRestarts != 1 || status.Restarts != 0 {
+					t.Fatalf("skipped recovery consumed a retry: attempts=%d, restarts=%d", o.coreRestarts, status.Restarts)
 				}
 				if (status.State == "running") != tc.keepRunning {
 					t.Fatalf("unexpected state %q", status.State)
@@ -80,11 +80,10 @@ func TestRecoverCoreDuringBackoff(t *testing.T) {
 
 func TestRecoverCoreStaleExitAtRetryLimit(t *testing.T) {
 	startedAt := time.Now()
-	o := &Orchestrator{coreStartedAt: startedAt.Add(time.Millisecond), currentCoreSpec: &coreProcessSpec{}}
+	o := &Orchestrator{nextCoreGen: 2, coreRestarts: 2, currentCoreSpec: &coreProcessSpec{}}
 	o.setStatusState("running")
-	restarts := 2
-	keepRunning, err := o.recoverCore(context.Background(), startedAt, eventCoreExited, &restarts, 3)
-	if !keepRunning || err != nil || restarts != 2 || o.statusSnapshot().State != "running" {
+	keepRunning, err := o.recoverCore(context.Background(), 1, startedAt, eventCoreExited, 3)
+	if !keepRunning || err != nil || o.coreRestarts != 2 || o.statusSnapshot().State != "running" {
 		t.Fatal("stale exit affected the newer core")
 	}
 }
