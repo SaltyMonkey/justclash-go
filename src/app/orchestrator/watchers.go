@@ -4,9 +4,99 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/SaltyMonkey/justclash-go/src/app/constants/defaults"
+	"github.com/SaltyMonkey/justclash-go/src/app/constants/policy"
 )
+
+type netlinkLoop[T any] struct {
+	label         string
+	backoffs      []time.Duration
+	subscribe     func(ch chan<- T, done <-chan struct{}, onErr func(error)) error
+	onEvent       func(T)
+	onResubscribe func()
+	onLog         func(warn bool, format string, args ...any)
+}
+
+func (l netlinkLoop[T]) run(ctx context.Context) error {
+	backoffs := l.backoffs
+	if len(backoffs) == 0 {
+		backoffs = policy.NetlinkWatcherRetryBackoffs()
+	}
+	attempt := 0
+	needSync := false
+
+	for ctx.Err() == nil {
+		startedAt, err := l.watchOnce(ctx, needSync)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err == nil && time.Since(startedAt) >= policy.CoreHealthyThreshold {
+			attempt = 0
+		}
+		delay := backoffs[min(attempt, len(backoffs)-1)]
+		attempt++
+		needSync = true
+
+		if err != nil {
+			l.warnf("%s netlink subscribe failed (%v); retrying in %s", l.label, err, delay)
+		} else {
+			l.warnf("%s netlink subscription closed; resubscribing in %s", l.label, delay)
+		}
+		if !sleepCtx(ctx, delay) {
+			return ctx.Err()
+		}
+	}
+	return ctx.Err()
+}
+
+func (l netlinkLoop[T]) watchOnce(ctx context.Context, needSync bool) (time.Time, error) {
+	ch := make(chan T, 16)
+	done := make(chan struct{})
+	defer close(done)
+
+	onErr := func(err error) {
+		if ctx.Err() == nil {
+			l.warnf("%s netlink error: %v", l.label, err)
+		}
+	}
+	if err := l.subscribe(ch, done, onErr); err != nil {
+		return time.Time{}, err
+	}
+	startedAt := time.Now()
+	if needSync && l.onResubscribe != nil {
+		l.onResubscribe()
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return startedAt, ctx.Err()
+		case upd, ok := <-ch:
+			if !ok {
+				return startedAt, nil
+			}
+			l.onEvent(upd)
+		}
+	}
+}
+
+func (l netlinkLoop[T]) warnf(format string, args ...any) {
+	if l.onLog != nil {
+		l.onLog(true, format, args...)
+	}
+}
+
+func sleepCtx(ctx context.Context, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
 
 func (o *Orchestrator) reconcileControllerWatcherLocked(ctx context.Context, bindInterface, bindAddr string) error {
 	if bindInterface == "" || bindInterface == defaults.BindUnspecified {
@@ -18,6 +108,13 @@ func (o *Orchestrator) reconcileControllerWatcherLocked(ctx context.Context, bin
 		cw := newControllerIPWatcher(bindInterface, bindAddr, func(iface, oldIP, newIP string) {
 			o.handleControllerIPChange(ctx, iface, oldIP, newIP)
 		})
+		cw.onLog = func(warn bool, format string, args ...any) {
+			if warn {
+				o.log.Warnf(format, args...)
+			} else {
+				o.log.Infof(format, args...)
+			}
+		}
 		o.ctrlWatcher = cw
 		o.ctrlWatchCancel = cancel
 		go func() {

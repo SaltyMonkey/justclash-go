@@ -2,7 +2,6 @@ package orchestrator
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"slices"
 	"strings"
@@ -49,10 +48,12 @@ func (s linkState) eventType() EventType {
 }
 
 type interfaceLinkWatcher struct {
-	debounce time.Duration
-	probeFn  func(iface string) linkState
-	onLog    func(warn bool, format string, args ...any)
-	onEvent  func(event Event)
+	debounce      time.Duration
+	retryBackoffs []time.Duration
+	probeFn       func(iface string) linkState
+	subscribeFn   func(ch chan<- nl.LinkUpdate, done <-chan struct{}, onErr func(error)) error
+	onLog         func(warn bool, format string, args ...any)
+	onEvent       func(event Event)
 
 	mu     sync.Mutex
 	states map[string]linkState
@@ -256,35 +257,26 @@ func (w *interfaceLinkWatcher) Close() {
 }
 
 func (w *interfaceLinkWatcher) Run(ctx context.Context) error {
-	linkCh := make(chan nl.LinkUpdate, 16)
-	done := make(chan struct{})
-	if err := nl.LinkSubscribe(linkCh, done); err != nil {
-		close(done)
-		return fmt.Errorf("subscribe netlink link updates: %w", err)
-	}
-	defer func() {
-		close(done)
-		w.Close()
-	}()
+	defer w.Close()
 
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case upd, ok := <-linkCh:
-			if !ok {
-				return nil
-			}
-			var name string
-			if attrs := upd.Attrs(); attrs != nil {
-				name = attrs.Name
-			}
-			if !w.watchesName(name) {
-				continue
-			}
-			w.scheduleCheck(ctx)
+	subscribe := w.subscribeFn
+	if subscribe == nil {
+		subscribe = func(ch chan<- nl.LinkUpdate, done <-chan struct{}, onErr func(error)) error {
+			return nl.LinkSubscribeWithOptions(ch, done, nl.LinkSubscribeOptions{ErrorCallback: onErr})
 		}
 	}
+	return netlinkLoop[nl.LinkUpdate]{
+		label:     "Interface link watcher",
+		backoffs:  w.retryBackoffs,
+		subscribe: subscribe,
+		onEvent: func(upd nl.LinkUpdate) {
+			if attrs := upd.Attrs(); attrs != nil && w.watchesName(attrs.Name) {
+				w.scheduleCheck(ctx)
+			}
+		},
+		onResubscribe: func() { w.checkNow(ctx) },
+		onLog:         w.onLog,
+	}.run(ctx)
 }
 
 func (w *interfaceLinkWatcher) scheduleCheck(ctx context.Context) {
@@ -310,7 +302,10 @@ func (w *interfaceLinkWatcher) checkNow(ctx context.Context) {
 		w.mu.Unlock()
 		return
 	}
-	w.timer = nil
+	if w.timer != nil {
+		w.timer.Stop()
+		w.timer = nil
+	}
 	names := sortedStateKeys(w.states)
 	probe := w.probeFn
 	logFn := w.onLog

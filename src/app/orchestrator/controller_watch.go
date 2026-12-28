@@ -2,7 +2,6 @@ package orchestrator
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"sync"
 	"time"
@@ -16,9 +15,12 @@ const controllerIPDebounce = 2 * time.Second
 
 type controllerIPWatcher struct {
 	debounce      time.Duration
+	retryBackoffs []time.Duration
 	resolveFn     func(iface string) (string, error)
 	lookupIndexFn func(iface string) int
+	subscribeFn   func(ch chan<- nl.AddrUpdate, done <-chan struct{}, onErr func(error)) error
 	onChange      func(iface, oldIP, newIP string)
+	onLog         func(warn bool, format string, args ...any)
 
 	mu        sync.Mutex
 	iface     string
@@ -93,31 +95,26 @@ func (w *controllerIPWatcher) Close() {
 }
 
 func (w *controllerIPWatcher) Run(ctx context.Context) error {
-	addrCh := make(chan nl.AddrUpdate, 16)
-	done := make(chan struct{})
-	if err := nl.AddrSubscribe(addrCh, done); err != nil {
-		close(done)
-		return fmt.Errorf("subscribe netlink address updates: %w", err)
-	}
-	defer func() {
-		close(done)
-		w.Close()
-	}()
+	defer w.Close()
 
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case upd, ok := <-addrCh:
-			if !ok {
-				return nil
-			}
-			if !w.matchesLinkIndex(upd.LinkIndex) {
-				continue
-			}
-			w.scheduleCheck(ctx)
+	subscribe := w.subscribeFn
+	if subscribe == nil {
+		subscribe = func(ch chan<- nl.AddrUpdate, done <-chan struct{}, onErr func(error)) error {
+			return nl.AddrSubscribeWithOptions(ch, done, nl.AddrSubscribeOptions{ErrorCallback: onErr})
 		}
 	}
+	return netlinkLoop[nl.AddrUpdate]{
+		label:     "Controller IP watcher",
+		backoffs:  w.retryBackoffs,
+		subscribe: subscribe,
+		onEvent: func(upd nl.AddrUpdate) {
+			if w.matchesLinkIndex(upd.LinkIndex) {
+				w.scheduleCheck(ctx)
+			}
+		},
+		onResubscribe: func() { w.checkNow(ctx) },
+		onLog:         w.onLog,
+	}.run(ctx)
 }
 
 func (w *controllerIPWatcher) scheduleCheck(ctx context.Context) {
@@ -143,7 +140,10 @@ func (w *controllerIPWatcher) checkNow(ctx context.Context) {
 		w.mu.Unlock()
 		return
 	}
-	w.timer = nil
+	if w.timer != nil {
+		w.timer.Stop()
+		w.timer = nil
+	}
 	iface := w.iface
 	oldIP := w.currentIP
 	linkIndex := w.linkIndex

@@ -1,9 +1,16 @@
 package orchestrator
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
+	"time"
+
+	nl "github.com/vishvananda/netlink"
 
 	uci "github.com/SaltyMonkey/justclash-go/src/internal/uci"
 )
@@ -127,4 +134,93 @@ func TestInterfaceLinkWatcherTransitions(t *testing.T) {
 		t.Fatal("expected unchanged SetInterfaces to return false")
 	}
 	w.Close()
+}
+
+func TestInterfaceLinkWatcherResubscribesAndChecksNow(t *testing.T) {
+	var mu sync.Mutex
+	curState := linkStateDown
+	var logs []string
+	var events []Event
+	resubscribed := make(chan struct{})
+	var calls int
+
+	w := newInterfaceLinkWatcher([]string{"wg0"}, func(warn bool, format string, args ...any) {
+		mu.Lock()
+		defer mu.Unlock()
+		level := "INFO"
+		if warn {
+			level = "WARN"
+		}
+		logs = append(logs, level+": "+fmt.Sprintf(format, args...))
+	}, func(ev Event) {
+		mu.Lock()
+		events = append(events, ev)
+		mu.Unlock()
+	})
+	w.retryBackoffs = []time.Duration{time.Millisecond}
+	w.probeFn = func(string) linkState {
+		mu.Lock()
+		defer mu.Unlock()
+		return curState
+	}
+	w.subscribeFn = func(ch chan<- nl.LinkUpdate, _ <-chan struct{}, onErr func(error)) error {
+		mu.Lock()
+		calls++
+		call := calls
+		mu.Unlock()
+		if call == 1 {
+			return errors.New("temporary subscribe failure")
+		}
+		if call == 2 {
+			mu.Lock()
+			curState = linkStateUp
+			mu.Unlock()
+			onErr(errors.New("ENOBUFS"))
+			close(ch)
+			return nil
+		}
+		close(resubscribed)
+		return nil
+	}
+	w.initStates()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- w.Run(ctx)
+	}()
+
+	select {
+	case <-resubscribed:
+	case <-time.After(time.Second):
+		cancel()
+		t.Fatal("timed out waiting for link watcher resubscribe")
+	}
+
+	deadline := time.Now().Add(time.Second)
+	for {
+		mu.Lock()
+		hasUp := slices.ContainsFunc(events, func(ev Event) bool { return ev.Type == eventInterfaceUp })
+		mu.Unlock()
+		if hasUp {
+			break
+		}
+		if time.Now().After(deadline) {
+			cancel()
+			t.Fatal("timed out waiting for checkNow event after resubscribe")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	joined := strings.Join(logs, "\n")
+	if !strings.Contains(joined, "temporary subscribe failure") || !strings.Contains(joined, "ENOBUFS") {
+		t.Fatalf("expected subscribe and netlink errors logged, got:\n%s", joined)
+	}
 }
