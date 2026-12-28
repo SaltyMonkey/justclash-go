@@ -364,8 +364,7 @@ func (o *Orchestrator) loadAndValidateLocked(ctx context.Context, isInitial bool
 		if err := preflight.CheckPortsOccupancy(
 			ctx,
 			checkPorts,
-			3,
-			time.Second,
+			policy.PortOccupancyBackoffs(),
 			o.log.Warnf,
 		); err != nil {
 			return nil, &exitError{reason: "preflight_failure", err: err}

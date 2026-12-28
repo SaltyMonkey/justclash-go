@@ -55,18 +55,32 @@ func TestListeningPortsInAndOccupancy(t *testing.T) {
 		t.Fatalf("expected connected UDP 9090 ignored, got %v", ports)
 	}
 
-	if err := checkPortsOccupancyIn(context.Background(), dir, []int{7894, 9090}, 2, time.Millisecond, nil); err != nil {
+	if err := checkPortsOccupancyIn(context.Background(), dir, []int{7894, 9090}, []time.Duration{time.Millisecond}, nil); err != nil {
 		t.Fatalf("expected free ports, got %v", err)
 	}
-	var warns int
-	err = checkPortsOccupancyIn(context.Background(), dir, []int{7893}, 2, time.Millisecond, func(string, ...any) { warns++ })
-	if err == nil || !strings.Contains(err.Error(), "7893") || warns != 1 {
-		t.Fatalf("expected busy port 7893 with 1 retry warning, got err=%v warns=%d", err, warns)
+	var noRetryWarns int
+	err = checkPortsOccupancyIn(context.Background(), dir, []int{7893}, nil, func(string, ...any) { noRetryWarns++ })
+	if err == nil || !strings.Contains(err.Error(), "7893") || noRetryWarns != 0 {
+		t.Fatalf("expected immediate failure without retries, got err=%v warns=%d", err, noRetryWarns)
+	}
+	var gotDelays []time.Duration
+	err = checkPortsOccupancyIn(
+		context.Background(),
+		dir,
+		[]int{7893},
+		[]time.Duration{time.Millisecond, 2 * time.Millisecond, 3 * time.Millisecond},
+		func(_ string, args ...any) {
+			gotDelays = append(gotDelays, args[1].(time.Duration))
+		},
+	)
+	if err == nil || !strings.Contains(err.Error(), "7893") || len(gotDelays) != 3 ||
+		gotDelays[0] != time.Millisecond || gotDelays[1] != 2*time.Millisecond || gotDelays[2] != 3*time.Millisecond {
+		t.Fatalf("expected busy port 7893 with delays [1ms 2ms 3ms], got err=%v delays=%v", err, gotDelays)
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := checkPortsOccupancyIn(ctx, dir, []int{7893}, 3, time.Second, nil); err == nil {
+	if err := checkPortsOccupancyIn(ctx, dir, []int{7893}, []time.Duration{time.Second}, nil); err == nil {
 		t.Fatal("expected context error on canceled retry")
 	}
 }

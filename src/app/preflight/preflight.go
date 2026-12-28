@@ -32,23 +32,22 @@ func CheckPortCollisions(ports ...int) error {
 }
 
 // CheckPortsOccupancy verifies that none of ports are currently bound by listening TCP/UDP sockets
-// according to /proc/net/{tcp,tcp6,udp,udp6}. It retries up to attempts times.
+// according to /proc/net/{tcp,tcp6,udp,udp6}. It checks once immediately and retries once per entry
+// in retryDelays (an empty slice performs a single check with no retries).
 func CheckPortsOccupancy(
 	ctx context.Context,
 	ports []int,
-	attempts int,
-	retryDelay time.Duration,
+	retryDelays []time.Duration,
 	warnf func(format string, args ...any),
 ) error {
-	return checkPortsOccupancyIn(ctx, "/proc/net", ports, attempts, retryDelay, warnf)
+	return checkPortsOccupancyIn(ctx, "/proc/net", ports, retryDelays, warnf)
 }
 
 func checkPortsOccupancyIn(
 	ctx context.Context,
 	procNetDir string,
 	ports []int,
-	attempts int,
-	retryDelay time.Duration,
+	retryDelays []time.Duration,
 	warnf func(format string, args ...any),
 ) error {
 	var active []int
@@ -60,15 +59,9 @@ func checkPortsOccupancyIn(
 	if len(active) == 0 {
 		return nil
 	}
-	if attempts <= 0 {
-		attempts = 3
-	}
-	if retryDelay <= 0 {
-		retryDelay = time.Second
-	}
 
 	var busyPort int
-	for attempt := 1; attempt <= attempts; attempt++ {
+	for attempt := 0; ; attempt++ {
 		listening, err := ListeningPortsIn(procNetDir)
 		if err != nil {
 			return err
@@ -83,17 +76,22 @@ func checkPortsOccupancyIn(
 		if busyPort == 0 {
 			return nil
 		}
-		if attempt < attempts {
-			if warnf != nil {
-				warnf("port %d is busy; retrying in %s", busyPort, retryDelay)
-			}
-			timer := time.NewTimer(retryDelay)
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				return ctx.Err()
-			case <-timer.C:
-			}
+		if attempt >= len(retryDelays) {
+			break
+		}
+		delay := retryDelays[attempt]
+		if delay <= 0 {
+			continue
+		}
+		if warnf != nil {
+			warnf("port %d is busy; retrying in %s", busyPort, delay)
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
 		}
 	}
 	return fmt.Errorf("port %d is already in use by another service", busyPort)

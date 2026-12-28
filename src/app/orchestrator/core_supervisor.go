@@ -11,21 +11,16 @@ import (
 	process "github.com/SaltyMonkey/justclash-go/src/internal/process"
 )
 
-var coreRetryBackoffs = []time.Duration{
-	time.Second,
-	3 * time.Second,
-	10 * time.Second,
-}
-
 func retryBackoff(failureCount int) time.Duration {
+	backoffs := policy.CoreRetryBackoffs()
 	if failureCount <= 1 {
-		return coreRetryBackoffs[0]
+		return backoffs[0]
 	}
 	idx := failureCount - 1
-	if idx >= len(coreRetryBackoffs) {
-		idx = len(coreRetryBackoffs) - 1
+	if idx >= len(backoffs) {
+		idx = len(backoffs) - 1
 	}
-	return coreRetryBackoffs[idx]
+	return backoffs[idx]
 }
 
 // recoverCore returns whether the supervisor should keep running. A newer

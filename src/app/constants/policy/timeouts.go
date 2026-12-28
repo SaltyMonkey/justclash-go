@@ -41,3 +41,21 @@ const (
 	UCICommandTimeout = 15 * time.Second
 	NFTCommandTimeout = 15 * time.Second
 )
+
+// CoreRetryBackoffs returns the delay schedule between Mihomo restart attempts.
+func CoreRetryBackoffs() []time.Duration {
+	return []time.Duration{
+		time.Second,
+		3 * time.Second,
+		10 * time.Second,
+	}
+}
+
+// PortOccupancyBackoffs returns the default retry schedule for initial port checks.
+func PortOccupancyBackoffs() []time.Duration {
+	return []time.Duration{
+		250 * time.Millisecond,
+		500 * time.Millisecond,
+		time.Second,
+	}
+}
