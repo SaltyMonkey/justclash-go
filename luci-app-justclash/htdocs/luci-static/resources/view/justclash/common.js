@@ -549,7 +549,8 @@ return baseclass.extend({
             "https://",
             "ssh://",
             "mierus://",
-            "sudoku://"
+            "sudoku://",
+            "tsudoku://"
         ];
 
         if (!val || val === "") return _("Proxy link cannot be empty!");
@@ -571,8 +572,20 @@ return baseclass.extend({
                 ? true
                 : _("DIRECT link must be exactly direct://");
 
+        let urlToCheck = base;
+        if (prefix === "sudoku://" || prefix === "tsudoku://") {
+            const afterScheme = base.slice(prefix.length);
+            const qIndex = afterScheme.indexOf("?");
+            if (qIndex !== -1) {
+                const authority = afterScheme.slice(0, qIndex);
+                // tsudoku links may omit host:port when httpht.host supplies the target URL.
+                if (authority.length > 1 && authority.endsWith("@") && authority.slice(0, -1).includes(":"))
+                    urlToCheck = base.slice(0, prefix.length + qIndex) + "placeholder" + base.slice(prefix.length + qIndex);
+            }
+        }
+
         try {
-            new URL(base);
+            new URL(urlToCheck);
 
             return true;
 
