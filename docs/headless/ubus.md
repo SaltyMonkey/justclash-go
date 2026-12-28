@@ -80,7 +80,7 @@ When present, `last_reload_at` and `last_reload_error` are included as string fi
 ```json
 {
   "code": 0,
-  "package_version": "1.0.0_rc1",
+  "package_version": "1.0.0_rc2",
   "core_version": "v1.19.x"
 }
 ```

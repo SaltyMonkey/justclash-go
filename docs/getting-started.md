@@ -24,14 +24,14 @@ sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/
 > By default, `service.sh` fetches the latest **stable** release (`/releases/latest`) and skips prereleases (`*_rc*`). To install a prerelease or pin a specific version (add `--yes` for an unattended English install):
 >
 > ```sh
-> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc1
+> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc2
 > ```
 >
 > If your shell lacks `<()`, download it to `/tmp/service.sh` first:
 >
 > ```sh
 > wget -qO /tmp/service.sh 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh'
-> sh /tmp/service.sh install --version 1.0.0_rc1
+> sh /tmp/service.sh install --version 1.0.0_rc2
 > ```
 
 Choose **Install or update JustClash** (when running without `install`) and follow the prompts. The installer:

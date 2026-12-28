@@ -117,7 +117,7 @@ ubus call justclash status
 sh service.sh install --yes --silent
 
 # Pin a specific release version
-sh service.sh install --yes --version 1.0.0_rc1
+sh service.sh install --yes --version 1.0.0_rc2
 
 # Update only the Mihomo core (skip free-space check, or use atomic replacement)
 sh service.sh core update --skip-space-check
