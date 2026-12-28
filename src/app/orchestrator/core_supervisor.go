@@ -38,11 +38,6 @@ func (o *Orchestrator) recoverCore(
 	if failure == eventCoreUnresponsive {
 		reason = "became unresponsive"
 	}
-	attempt := *restarts + 1
-	if uptime >= policy.CoreHealthyThreshold {
-		attempt = 1
-	}
-
 	o.mu.Lock()
 	if ctx.Err() != nil || o.stopRequested.Load() {
 		o.setStatusState("stopping")
@@ -52,6 +47,14 @@ func (o *Orchestrator) recoverCore(
 	if !o.coreStartedAt.Equal(startedAt) {
 		o.mu.Unlock()
 		return true, nil
+	}
+	attempt := *restarts + 1
+	shouldReset := uptime >= policy.CoreHealthyThreshold
+	if failure == eventCoreUnresponsive {
+		shouldReset = o.coreHealthy
+	}
+	if shouldReset {
+		attempt = 1
 	}
 	o.recordEvent(Event{Type: failure})
 	if o.currentCoreSpec == nil || attempt >= maxAttempts {
@@ -147,6 +150,7 @@ func (o *Orchestrator) restartCoreLocked(ctx context.Context, spec coreProcessSp
 	}
 	o.coreProc = proc
 	o.coreStartedAt = time.Now()
+	o.coreHealthy = false
 	o.coreLogWriter = logWriter
 	o.coreLogDone = logDone
 	o.setStatusMihomoPID(proc.PID())

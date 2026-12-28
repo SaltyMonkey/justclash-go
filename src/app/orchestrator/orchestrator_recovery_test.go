@@ -75,10 +75,25 @@ func TestRecoverCoreSupersededLimitResetAndStartFailure(t *testing.T) {
 		t.Fatalf("expected stopping state at restart limit, got %q", o.statusSnapshot().State)
 	}
 
-	// Case 3: healthy uptime >= policy.CoreHealthyThreshold resets attempt counter to 1 and restarts.
+	// Case 3a: unresponsive core that never passed CheckHealth does not reset even after CoreHealthyThreshold.
+	o.setStatusState("running")
+	unhealthyStart := time.Now().Add(-policy.CoreHealthyThreshold - time.Second)
+	o.coreStartedAt = unhealthyStart
+	o.coreHealthy = false
+	restarts = 2
+	keep, err = o.recoverCore(ctx, unhealthyStart, eventCoreUnresponsive, &restarts, 3)
+	if keep || !errors.As(err, &exitErr) || exitErr.reason != "core_restart_limit" {
+		t.Fatalf("unhealthy unresponsive recoverCore = (%t, %v), want core_restart_limit", keep, err)
+	}
+	if o.statusSnapshot().State != "stopping" {
+		t.Fatalf("expected stopping state for unhealthy unresponsive limit, got %q", o.statusSnapshot().State)
+	}
+
+	// Case 3b: unresponsive core that previously passed CheckHealth resets attempt counter to 1 and restarts.
 	o.setStatusState("running")
 	healthyStart := time.Now().Add(-policy.CoreHealthyThreshold - time.Second)
 	o.coreStartedAt = healthyStart
+	o.coreHealthy = true
 	restarts = 2
 	begin := time.Now()
 	keep, err = o.recoverCore(ctx, healthyStart, eventCoreUnresponsive, &restarts, 3)
@@ -89,8 +104,8 @@ func TestRecoverCoreSupersededLimitResetAndStartFailure(t *testing.T) {
 	if elapsed < 900*time.Millisecond {
 		t.Fatalf("expected ~1s backoff delay on reset attempt 1, got %s", elapsed)
 	}
-	if o.statusSnapshot().Restarts != 1 || o.coreProc == nil {
-		t.Fatalf("expected restarted process and status.Restarts=1, got status=%+v proc=%v", o.statusSnapshot(), o.coreProc)
+	if o.statusSnapshot().Restarts != 1 || o.coreProc == nil || o.coreHealthy {
+		t.Fatalf("expected restarted unhealthy process and status.Restarts=1, got status=%+v proc=%v healthy=%t", o.statusSnapshot(), o.coreProc, o.coreHealthy)
 	}
 
 	// Case 4: failure to launch core exits immediately with core_start_failure.

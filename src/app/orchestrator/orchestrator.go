@@ -36,6 +36,7 @@ type Orchestrator struct {
 	mu              sync.Mutex
 	coreProc        *process.Running
 	coreStartedAt   time.Time
+	coreHealthy     bool // true once CheckHealth succeeds for the current coreStartedAt
 	coreLogWriter   io.WriteCloser
 	coreLogDone     <-chan struct{}
 	ctrlWatcher     *controllerIPWatcher
@@ -291,6 +292,16 @@ func (o *Orchestrator) runLoop(runCtx context.Context) error {
 					return recErr
 				}
 				healthTicker.Reset(policy.CoreHealthInterval)
+				continue
+			}
+			o.mu.Lock()
+			stale := !o.coreStartedAt.Equal(startedAt) || o.currentCoreSpec == nil
+			if !stale {
+				o.coreHealthy = true
+			}
+			o.mu.Unlock()
+			if stale {
+				healthFailures = 0
 				continue
 			}
 			if healthFailures > 0 {
