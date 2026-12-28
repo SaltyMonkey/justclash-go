@@ -74,7 +74,7 @@ type SudokuHTTPMask struct {
 	Multiplex string `json:"multiplex,omitempty"`
 }
 
-// SudokuProxy represents a Mihomo sudoku outbound.
+// SudokuProxy represents a Mihomo sudoku v1 outbound.
 type SudokuProxy struct {
 	BaseProxy
 	Key                string          `json:"key"`
@@ -86,6 +86,21 @@ type SudokuProxy struct {
 	PaddingMax         int             `json:"padding-max"`
 	EnablePureDownlink bool            `json:"enable-pure-downlink"`
 	HTTPMask           *SudokuHTTPMask `json:"httpmask,omitempty"`
+}
+
+// SudokuV2Proxy represents a Mihomo sudoku v2 (tsudoku) outbound.
+// Mihomo v1.19.36 accepts only disable, tls, and host in httpmask;
+// mode, path-root, multiplex, and path strings inside host are rejected
+// by newSudokuV2 (it hardcodes Path: "/" even though httpht.NewDialer supports a URL prefix).
+type SudokuV2Proxy struct {
+	BaseProxy
+	Key         string          `json:"key"`
+	ServerKey   string          `json:"server-key"`
+	PaddingRate *float64        `json:"padding-rate,omitempty"` // in [0, 1]
+	TableType   string          `json:"table-type,omitempty"`   // "prefer_ascii" (default) or "prefer_entropy"
+	UDPMode     string          `json:"udp-mode,omitempty"`     // "on" (default), "off", or "force"
+	Conns       int             `json:"conns,omitempty"`        // sessions in the pool, default 2
+	HTTPMask    *SudokuHTTPMask `json:"httpmask,omitempty"`     // v2 uses only disable, tls, and host
 }
 
 // Hysteria2Proxy represents a Mihomo hysteria2 outbound.

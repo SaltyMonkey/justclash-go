@@ -85,6 +85,124 @@ func TestParseSudokuSSHMieru(t *testing.T) {
 	}
 }
 
+func TestParseSudokuV2TSudoku(t *testing.T) {
+	httphtJSON := url.QueryEscape(`{"enable":true,"host":"https://cdn.example.com:8443/prefix"}`)
+	var warnings []string
+	opts := Options{
+		Name: "su2",
+		Warn: func(msg string) { warnings = append(warnings, msg) },
+	}
+
+	link := "tsudoku://SRV_PUB_KEY:USR%2BPRIV_KEY@[2001:db8::1]:443?mode=global&udp=force&padding-rate=0.1&conns=4&low-entropy=true&httpht=" + httphtJSON + "#label"
+	parsed, err := Parse(link, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	su := parsed.(*SudokuV2Proxy)
+	if su.Type != "sudoku" || su.Name != "su2" || su.Server != "2001:db8::1" || su.Port != 443 || !su.UDP {
+		t.Fatalf("unexpected sudoku v2 base: %+v", su)
+	}
+	if su.ServerKey != "SRV_PUB_KEY" || su.Key != "USR+PRIV_KEY" {
+		t.Fatalf("unexpected sudoku v2 keys: server-key=%q key=%q", su.ServerKey, su.Key)
+	}
+	if su.UDPMode != "force" || su.Conns != 4 || su.TableType != "prefer_entropy" {
+		t.Fatalf("unexpected sudoku v2 options: %+v", su)
+	}
+	if su.PaddingRate == nil || *su.PaddingRate != 0.1 {
+		t.Fatalf("unexpected padding-rate: %v", su.PaddingRate)
+	}
+	if su.HTTPMask == nil || su.HTTPMask.Disable != false || su.HTTPMask.TLS != true || su.HTTPMask.Host != "cdn.example.com:8443" {
+		t.Fatalf("unexpected sudoku v2 httpmask: %+v", su.HTTPMask)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "httpht path/query") {
+		t.Fatalf("expected httpht path warning, got %v", warnings)
+	}
+	raw := mustMarshalJSON(t, su)
+	for _, want := range []string{
+		`"server-key":"SRV_PUB_KEY"`,
+		`"key":"USR+PRIV_KEY"`,
+		`"udp-mode":"force"`,
+		`"padding-rate":0.1`,
+		`"conns":4`,
+		`"table-type":"prefer_entropy"`,
+		`"httpmask":{"disable":false,"tls":true,"host":"cdn.example.com:8443"}`,
+	} {
+		if !strings.Contains(raw, want) {
+			t.Errorf("missing %s in sudoku v2 JSON: %s", want, raw)
+		}
+	}
+	for _, forbidden := range []string{`"aead-method"`, `"padding-min"`, `"padding-max"`, `"enable-pure-downlink"`, `"mode"`} {
+		if strings.Contains(raw, forbidden) {
+			t.Errorf("unexpected v1/client field %s in sudoku v2 JSON: %s", forbidden, raw)
+		}
+	}
+
+	// sudoku:// authority form is treated as v2, and JSON-quoted string values work.
+	parsedAlias, err := Parse(`sudoku://SRVKEY:PRIVKEY@203.0.113.7:443?udp=%22off%22&padding-rate=0&low-entropy=false&httpht=`+url.QueryEscape(`{"enable":false,"host":"https://ignored.example"}`)+`#name`, Options{Name: "su2b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alias := parsedAlias.(*SudokuV2Proxy)
+	if alias.Server != "203.0.113.7" || alias.Port != 443 || alias.UDPMode != "off" || alias.HTTPMask != nil || alias.TableType != "" {
+		t.Fatalf("unexpected sudoku:// v2 proxy: %+v", alias)
+	}
+	if alias.PaddingRate == nil || *alias.PaddingRate != 0 {
+		t.Fatalf("expected explicit padding-rate=0, got %v", alias.PaddingRate)
+	}
+	if aliasRaw := mustMarshalJSON(t, alias); !strings.Contains(aliasRaw, `"padding-rate":0`) || strings.Contains(aliasRaw, `"httpmask"`) {
+		t.Fatalf("unexpected sudoku:// v2 JSON: %s", aliasRaw)
+	}
+
+	// httpht enabled without host leaves host empty and TLS false.
+	parsedNoHost, err := Parse(`tsudoku://SRVKEY:PRIVKEY@example.com:443?httpht=`+url.QueryEscape(`{"enable":true}`), Options{Name: "su2c"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	noHost := parsedNoHost.(*SudokuV2Proxy)
+	if noHost.HTTPMask == nil || noHost.HTTPMask.Disable != false || noHost.HTTPMask.TLS != false || noHost.HTTPMask.Host != "" {
+		t.Fatalf("unexpected default httpht: %+v", noHost.HTTPMask)
+	}
+
+	// Empty authority host falls back to httpht.host (and 443/80 when port is omitted).
+	var emptyHostWarnings []string
+	emptyHostLink := "sudoku://SRV_KEY:PRIV_KEY@?conns=4&httpht=" + url.QueryEscape(`{"enable":true,"host":"https://test.test.test/4d2b5c3c965b71afb000a130"}`) + "&padding-rate=0.04#d"
+	parsedEmptyHost, err := Parse(emptyHostLink, Options{
+		Name: "su2d",
+		Warn: func(msg string) { emptyHostWarnings = append(emptyHostWarnings, msg) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	emptyHost := parsedEmptyHost.(*SudokuV2Proxy)
+	if emptyHost.Server != "test.test.test" || emptyHost.Port != 443 || emptyHost.Conns != 4 ||
+		emptyHost.PaddingRate == nil || *emptyHost.PaddingRate != 0.04 ||
+		emptyHost.HTTPMask == nil || emptyHost.HTTPMask.Disable != false || emptyHost.HTTPMask.TLS != true || emptyHost.HTTPMask.Host != "test.test.test" {
+		t.Fatalf("unexpected empty-host sudoku v2 proxy: %+v", emptyHost)
+	}
+	if len(emptyHostWarnings) != 1 || !strings.Contains(emptyHostWarnings[0], "httpht path/query") {
+		t.Fatalf("expected httpht path warning for empty-host link, got %v", emptyHostWarnings)
+	}
+
+	// HTTP fallback uses port 80 and preserves explicit port when provided.
+	parsedHTTPHost, err := Parse("tsudoku://SRV_KEY:PRIV_KEY@?httpht="+url.QueryEscape(`{"enable":true,"host":"http://origin.example"}`), Options{Name: "su2e"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpHost := parsedHTTPHost.(*SudokuV2Proxy)
+	if httpHost.Server != "origin.example" || httpHost.Port != 80 || httpHost.HTTPMask == nil || httpHost.HTTPMask.TLS != false {
+		t.Fatalf("unexpected HTTP empty-host sudoku v2 proxy: %+v", httpHost)
+	}
+
+	parsedExplicitPort, err := Parse("tsudoku://SRV_KEY:PRIV_KEY@?httpht="+url.QueryEscape(`{"enable":true,"host":"https://[2001:db8::1]:8443"}`), Options{Name: "su2f"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	explicitPort := parsedExplicitPort.(*SudokuV2Proxy)
+	if explicitPort.Server != "2001:db8::1" || explicitPort.Port != 8443 || explicitPort.HTTPMask == nil || explicitPort.HTTPMask.Host != "[2001:db8::1]:8443" {
+		t.Fatalf("unexpected explicit-port empty-host sudoku v2 proxy: %+v", explicitPort)
+	}
+}
+
 func TestParseHysteria2AndTrojan(t *testing.T) {
 	pin := strings.Repeat("a", 64)
 	parsedHy, err := Parse("hy2://pw%2B1@example.com:443,5000-5100?sni=cdn.example&obfs=salamander&obfs-password=op&up=50&down=100%20mbps&alpn=h3,h2&fingerprint="+pin+"&ech=cfg", Options{Name: "hy1"})

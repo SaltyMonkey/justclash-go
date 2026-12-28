@@ -50,8 +50,8 @@ func Parse(rawLink string, opts Options) (Proxy, error) {
 		return parseDirect(opts), nil
 	case "socks", "socks5", "socks5h", "socks5+resolve", "http", "https":
 		proxy, err = parseProxyURL(scheme, body, opts)
-	case "sudoku":
-		proxy, err = parseSudoku(body, opts)
+	case "sudoku", "tsudoku":
+		proxy, err = parseSudoku(scheme, body, opts)
 	case "ssh":
 		proxy, err = parseSSH(body, opts)
 	case "mierus":
