@@ -63,13 +63,13 @@ You can run it with the native **LuCI** web interface or completely headless via
 | Area | Capability | Details |
 | :--- | :--- | :--- |
 | **Core & Lifecycle** | Static Go orchestrator | Single static binary (`CGO_ENABLED=0`) under `procd` supervision with live reload, repair, and Unix control socket (`/tmp/justclash/control.sock`) |
-| | Health checks & recovery | Preflight checks, WAN wait, delayed startup, and Mihomo health monitoring. Under `procd`, attempts up to 3 automatic restarts per failure sequence (`1 s`, `3 s`, then `10 s`), resetting after 30 s of healthy uptime |
+| | Health checks & recovery | Preflight checks (port-occupancy backoff: `250 ms` → `500 ms` → `1 s`), WAN wait, delayed startup, and non-blocking `30 s` Mihomo health monitoring. Under `procd`, attempts up to 3 automatic restarts per failure sequence (`1 s`, `3 s`, then `10 s`), resetting after 30 s of uptime on crashes, after a successful `GET /version` check on socket hangs, or on manual restart/config reload |
 | | Rollback & cleanup | On network-apply failure or shutdown, removes JustClash `nftables`/routing rules and restores prior `dnsmasq` settings (traffic may bypass the proxy afterward) |
 | **Traffic & DNS** | Selective `nftables` (`fw4`) | TProxy + policy routing for Fake-IP, configured addresses/sources, client interfaces, exclusions, DoH/DoT/DoQ/QUIC/NTP rules (`doh.json`), and live `fsnotify` updates for `ipcidr/text` rulesets |
 | | Managed `dnsmasq` | Atomic UCI forwarding setup with backup/restore on stop and external-change protection |
 | | Mihomo DNS | Fake-IP, static `hosts`, upstream lists, `nameserver_policy`, and optional `/etc/hosts` import |
 | **Routing & Policy** | Flexible outbounds & rules | URI links, JSON outbounds, proxy chaining, `direct://` fwmark handoff, HTTP proxy providers, local & remote rule providers/rulesets, blocking lists, and geodata |
-| **Web & CLI** | Native LuCI interface | 13 CSR pages (Status with live charts, Nodes, Connections, Rules, Rule providers, Routing, Rulesets, DNS, Proxy, Inbounds, Service, Service logs, Realtime logs) plus a `Status → Overview` widget |
+| **Web & CLI** | Native LuCI interface | 13 CSR pages (Status with live charts, Nodes, Connections, Rules, Rule providers, Routing, Rulesets, DNS, Proxy, Inbounds, Service, Service logs, Realtime logs) plus a `Status → Overview` widget; WebSocket reconnect backoff (`1 s` → `2 s` → `5 s` → `10 s`) |
 | | Headless CLI & `ubus` | Optional LuCI; script-friendly CLI for outbounds, inbounds, routing rules, and live control, plus UCI, `/etc/init.d/justclash`, and `ubus` (`justclash`) |
 | **Operations** | Scheduling, backup & resources | `cron` sync (`justclash schedule`), `backup`/`restore` with JSON validation and rollback, and core/catalog updates with streaming SHA-256 verification |
 | | Diagnostics & safe views | `diag` reports with topology redaction, order-preserving streaming redacted config view, socket/port/nftables/route checks, and system/realtime logs |
@@ -90,14 +90,14 @@ sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/
 > By default, `service.sh` fetches the latest **stable** release (`/releases/latest`) and skips prereleases (`*_rc*`). To install a prerelease or pin a specific version (add `--yes` for an unattended English install):
 >
 > ```sh
-> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc1
+> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc2
 > ```
 >
 > If your shell lacks `<()`, download it to `/tmp/service.sh` first:
 >
 > ```sh
 > wget -qO /tmp/service.sh 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh'
-> sh /tmp/service.sh install --version 1.0.0_rc1
+> sh /tmp/service.sh install --version 1.0.0_rc2
 > ```
 
 The installer:
@@ -146,7 +146,7 @@ flowchart LR
     Core --> Providers["Proxy & rule providers"]
 ```
 
-The orchestrator owns the full runtime lifecycle: configuration validation, preflight checks, `/tmp/justclash/config.json` generation, cron sync (`justclash schedule`), firewall/routing/DNS state management, ruleset (`fsnotify`), controller IP (`netlink`), and interface link (`netlink`) watchers, Mihomo supervision, Unix socket control, and clean teardown on stop. More details: [Architecture & Lifecycle](docs/architecture.md), [Sockets](docs/headless/sockets.md), and [Automation](docs/headless/automation.md).
+The orchestrator owns the full runtime lifecycle: configuration validation, preflight checks, `/tmp/justclash/config.json` generation, cron sync (`justclash schedule`), firewall/routing/DNS state management, ruleset (`fsnotify`), controller IP (`netlink`), and interface link (`netlink`) watchers with automatic recovery/resubscription backoff (`1 s` → `1 h`) and immediate resync, Mihomo supervision, Unix socket control, and clean teardown on stop. More details: [Architecture & Lifecycle](docs/architecture.md), [Sockets](docs/headless/sockets.md), and [Automation](docs/headless/automation.md).
 
 ## Screenshots
 
