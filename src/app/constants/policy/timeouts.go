@@ -32,7 +32,7 @@ const (
 	CoreStopGrace        = 5 * time.Second
 	CoreStopTimeout      = CoreStopGrace + 2*time.Second
 	StopWaitTimeout      = 10 * time.Second
-	CoreHealthInterval   = time.Minute
+	CoreHealthInterval   = 30 * time.Second
 	CoreHealthTimeout    = 3 * time.Second
 	CoreHealthyThreshold = 30 * time.Second // Reset the restart budget after stable uptime.
 
