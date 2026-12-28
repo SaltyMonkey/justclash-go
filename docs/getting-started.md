@@ -14,13 +14,27 @@ Review [Security and Access](security.md) before running the installer.
 
 ## Option 1: Online Installer (Recommended)
 
-Connect to your router over SSH (using a shell that supports process substitution `<()`) and run:
+Connect to your router over SSH and run (requires process substitution `<()`, supported by `bash`/`zsh` and modern BusyBox `ash` with `ASH_BASH_COMPAT`):
 
-```bash
+```sh
 sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh')
 ```
 
-Choose **Install or update JustClash** and follow the prompts. The installer:
+> [!NOTE]
+> By default, `service.sh` fetches the latest **stable** release (`/releases/latest`) and skips prereleases (`*_rc*`). To install a prerelease or pin a specific version (add `--yes` for an unattended English install):
+>
+> ```sh
+> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc1
+> ```
+>
+> If your shell lacks `<()`, download it to `/tmp/service.sh` first:
+>
+> ```sh
+> wget -qO /tmp/service.sh 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh'
+> sh /tmp/service.sh install --version 1.0.0_rc1
+> ```
+
+Choose **Install or update JustClash** (when running without `install`) and follow the prompts. The installer:
 
 1. Detects `opkg` or `apk` and maps your OpenWrt `DISTRIB_ARCH` to one of the 16 static Go release builds.
 2. Downloads matching `justclash`, `luci-app-justclash`, and your chosen language package (`en` built-in, `ru`, or `zh_Hans`), verifying `SHA256SUMS`.

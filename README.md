@@ -80,11 +80,25 @@ You can run it with the native **LuCI** web interface or completely headless via
 
 ### Online Installer (recommended)
 
-Connect to your OpenWrt router over SSH (using a shell that supports process substitution `<()`) and run:
+Connect to your OpenWrt router over SSH and run (requires process substitution `<()`, supported by `bash`/`zsh` and modern BusyBox `ash` with `ASH_BASH_COMPAT`):
 
-```bash
+```sh
 sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh')
 ```
+
+> [!NOTE]
+> By default, `service.sh` fetches the latest **stable** release (`/releases/latest`) and skips prereleases (`*_rc*`). To install a prerelease or pin a specific version (add `--yes` for an unattended English install):
+>
+> ```sh
+> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc1
+> ```
+>
+> If your shell lacks `<()`, download it to `/tmp/service.sh` first:
+>
+> ```sh
+> wget -qO /tmp/service.sh 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh'
+> sh /tmp/service.sh install --version 1.0.0_rc1
+> ```
 
 The installer:
 1. Detects your package manager (`opkg` / `apk`) and router CPU architecture (matching one of the 16 Go target builds).

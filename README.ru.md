@@ -80,11 +80,25 @@ JustClash связывает нативную систему конфигура�
 
 ### Онлайн-установщик (рекомендуется)
 
-Подключитесь к роутеру по SSH (в shell с поддержкой подстановки процессов `<()`) и выполните:
+Подключитесь к роутеру по SSH и выполните (требуется подстановка процессов `<()`, поддерживается в `bash`/`zsh` и современном BusyBox `ash` с `ASH_BASH_COMPAT`):
 
-```bash
+```sh
 sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh')
 ```
+
+> [!NOTE]
+> По умолчанию `service.sh` запрашивает последний **стабильный** релиз (`/releases/latest`) и пропускает prerelease (`*_rc*`). Чтобы установить пререлиз или конкретную версию (добавьте `--yes` для установки без вопросов на английском языке):
+>
+> ```sh
+> sh <(wget -qO- 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh') install --version 1.0.0_rc1
+> ```
+>
+> Если ваш shell не поддерживает `<()`, сначала скачайте скрипт в `/tmp/service.sh`:
+>
+> ```sh
+> wget -qO /tmp/service.sh 'https://raw.githubusercontent.com/SaltyMonkey/justclash-go/refs/heads/main/service.sh'
+> sh /tmp/service.sh install --version 1.0.0_rc1
+> ```
 
 Установщик:
 1. Определяет пакетный менеджер (`opkg` / `apk`) и архитектуру CPU роутера (из 16 Go-таргетов).
