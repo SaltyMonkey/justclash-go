@@ -15,6 +15,13 @@ func DefaultConflictServices() []string {
 		paths.YoutubeUnblockInitPath,
 		paths.B4InitdPath,
 		paths.AetherInitdPath,
+		paths.PodkopInitdPath,
+		paths.TachyonInitdPath,
+		paths.ForkopInitdPath,
+		paths.Passwall2InitdPath,
+		paths.SingBoxInitdPath,
+		paths.NikkiInitdPath,
+		paths.NetshiftInitdPath,
 	}
 }
 

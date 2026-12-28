@@ -22,6 +22,13 @@ const (
 	YoutubeUnblockInitPath = "/etc/init.d/youtubeUnblock"
 	B4InitdPath            = "/etc/init.d/b4"
 	AetherInitdPath        = "/etc/init.d/aether"
+	PodkopInitdPath        = "/etc/init.d/podkop"
+	TachyonInitdPath       = "/etc/init.d/tachyon"
+	ForkopInitdPath        = "/etc/init.d/forkop"
+	Passwall2InitdPath     = "/etc/init.d/passwall2"
+	SingBoxInitdPath       = "/etc/init.d/sing-box"
+	NikkiInitdPath         = "/etc/init.d/nikki"
+	NetshiftInitdPath      = "/etc/init.d/netshift"
 
 	DefaultUHTTPDCertPath = "/etc/uhttpd.crt"
 	DefaultUHTTPDKeyPath  = "/etc/uhttpd.key"
