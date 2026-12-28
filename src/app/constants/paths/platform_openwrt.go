@@ -21,6 +21,7 @@ const (
 	ByeDPIInitdPath        = "/etc/init.d/byedpi"
 	YoutubeUnblockInitPath = "/etc/init.d/youtubeUnblock"
 	B4InitdPath            = "/etc/init.d/b4"
+	AetherInitdPath        = "/etc/init.d/aether"
 
 	DefaultUHTTPDCertPath = "/etc/uhttpd.crt"
 	DefaultUHTTPDKeyPath  = "/etc/uhttpd.key"

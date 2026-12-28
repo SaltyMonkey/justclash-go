@@ -14,6 +14,7 @@ func DefaultConflictServices() []string {
 		paths.ByeDPIInitdPath,
 		paths.YoutubeUnblockInitPath,
 		paths.B4InitdPath,
+		paths.AetherInitdPath,
 	}
 }
 
